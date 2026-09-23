@@ -1,0 +1,14 @@
+streamlit
+pydeck
+supabase
+python-dotenv
+python-telegram-bot
+beautifulsoup4
+requests
+spacy
+sentence-transformers
+scikit-learn
+langgraph
+anthropic
+geopy
+praw
