@@ -77,3 +77,6 @@ The 604 Now feed has no prices. `python -m backend.price_finder --limit 10` open
 ## Cards: save and share
 - Each card has a share button (phone share sheet, or copies the link) and a ♥ button. Saved events are kept in this browser only (localStorage), and the **♥ Saved** filter shows just those.
 - The price (or Free) badge sits on the image; in grid view the date is a column to the left of the title.
+
+- **Review mood** also lists the top 3 things people talk about: dishes/drinks for cafés and restaurants, services and add-ons for spas, yoga and gyms. This needs `ANTHROPIC_API_KEY` on Vercel (Claude Haiku reads the 5 reviews); without it only the sentiment label shows. Reviews are summarized in our own words and not stored.
+- A card shows a price badge on its image only when it is free or the price is known.

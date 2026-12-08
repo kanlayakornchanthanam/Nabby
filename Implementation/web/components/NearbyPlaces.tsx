@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { STRINGS, type Lang } from "@/lib/i18n";
 import { KIND_KEYS, type Kind, type Nearby } from "@/lib/nearby";
-import type { Mood } from "@/lib/placemood";
+import { focusFor, type Mood } from "@/lib/placemood";
 
 // Live Google Places results around the visitor; only asked for when a button is pressed.
 export default function NearbyPlaces({ me, lang }: { me: { lat: number; lng: number }; lang: Lang }) {
@@ -13,10 +13,10 @@ export default function NearbyPlaces({ me, lang }: { me: { lat: number; lng: num
   const [loading, setLoading] = useState(false);
   const [moods, setMoods] = useState<Record<string, Mood | "loading" | "error">>({});
 
-  async function loadMood(id: string) {
+  async function loadMood(id: string, k: Kind | null) {
     setMoods((m) => ({ ...m, [id]: "loading" }));
     try {
-      const res = await fetch("/api/nearby/mood", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+      const res = await fetch("/api/nearby/mood", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id, kind: k }) });
       if (!res.ok) throw new Error();
       const mood = (await res.json()) as Mood;
       setMoods((m) => ({ ...m, [id]: mood }));
@@ -68,13 +68,19 @@ export default function NearbyPlaces({ me, lang }: { me: { lat: number; lng: num
                 {p.address && <small>{p.address}</small>}
                 {p.id && (() => {
                   const m = moods[p.id];
-                  if (!m) return <button className="moodbtn" onClick={() => loadMood(p.id!)}>{t.showMood}</button>;
+                  if (!m) return <button className="moodbtn" onClick={() => loadMood(p.id!, kind)}>{t.showMood}</button>;
                   if (m === "loading") return <small>{t.checking}</small>;
                   if (m === "error") return <small>Google did not answer right now.</small>;
                   return (
                     <small className={`mood ${m.mood}`}>
                       <strong>{t.moodTitle}: {t.moods[m.mood]}</strong>
                       {m.found && ` (${m.score!.toFixed(2)}) · ${t.moodBasis(m.reviews)}`}
+                      {m.highlights?.length > 0 && kind && (
+                        <span className="hl">
+                          <em>{t.highlightsTitle[focusFor(kind)]}</em>
+                          <ol>{m.highlights.map((h) => <li key={h}>{h}</li>)}</ol>
+                        </span>
+                      )}
                     </small>
                   );
                 })()}

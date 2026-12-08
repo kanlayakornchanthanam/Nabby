@@ -75,7 +75,7 @@ export default function EventCard({ item, now, distanceKm, lang = "en" }: { item
         {item.image_url
           ? <img src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
           : <div className="noimg" aria-hidden><span>{(item.category ?? item.title).slice(0, 1).toUpperCase()}</span></div>}
-        <span className={`badge ${item.is_free ? "free" : ""}`}>{price}</span>
+        {(item.is_free || hasPrice) && <span className={`badge ${item.is_free ? "free" : ""}`}>{price}</span>}
         <div className="card-actions">
           <button type="button" className="roundbtn" onClick={share} aria-label={t.share} title={copied ? t.copied : t.share}><ShareIcon /></button>
           <button type="button" className={`roundbtn heart ${saved ? "on" : ""}`} onClick={() => toggleSaved(String(item.id))} aria-pressed={saved} aria-label={saved ? t.unsave : t.save} title={saved ? t.unsave : t.save}><HeartIcon filled={saved} /></button>
