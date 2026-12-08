@@ -7,7 +7,7 @@ const BLANK = /^(nan|none|null|n\/a|undefined)$/i;
 
 // Venue text without empty placeholder parts such as "nan"
 export function cleanVenue(venue: string | null): string {
-  return (venue ?? "").split(",").map((p) => p.trim()).filter((p) => p && !BLANK.test(p)).join(", ");
+  return (venue ?? "").split(",").map((p) => p.trim().replace(/^[-–—:\s]+/, "")).filter((p) => p && !BLANK.test(p)).join(", ");
 }
 
 export function cityOf(venue: string | null): string | null {

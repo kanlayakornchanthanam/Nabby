@@ -27,7 +27,7 @@ MEETING_RE = re.compile(r"\b(council|committee|public hearing|board meeting|advi
 
 def _with_city(venue, city):
     """Make sure the venue text names the city, so the site's city filter can find it."""
-    venue = (venue or "").strip()
+    venue = re.sub(r"^[\s\-–—:]+", "", (venue or "").strip())  # feeds sometimes start with "- "
     if not venue:
         return None
     if city.lower() not in venue.lower():
