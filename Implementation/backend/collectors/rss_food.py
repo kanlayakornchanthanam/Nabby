@@ -13,8 +13,10 @@ import requests
 
 from backend.textutil import clean_text, is_blank
 
+# food_only: every post of the feed is about food, so only the "opening / deal" wording is checked
 FEEDS = [
-    {"source": "vanmag", "url": "https://www.vanmag.com/feed", "label": "Vancouver Magazine"},
+    {"source": "vancouverfoodster", "url": "https://vancouverfoodster.com/feed", "label": "Vancouver Foodster", "food_only": True},
+    {"source": "vancitybuzz", "url": "https://www.vancitybuzz.com/feed", "label": "Vancity Buzz", "food_only": False},
 ]
 USER_AGENT = "Nabby/0.1 (Douglas College student project)"
 LISTED_DAYS = 30
@@ -50,7 +52,7 @@ def _image(item):
     return match.group(1) if match else None
 
 
-def parse_feed(xml_bytes, source, label, now=None):
+def parse_feed(xml_bytes, source, label, now=None, food_only=False):
     """Items for the recent posts that are about food openings or deals."""
     now = now or datetime.now(timezone.utc)
     root = ET.fromstring(xml_bytes)
@@ -71,7 +73,8 @@ def parse_feed(xml_bytes, source, label, now=None):
         tags = " ".join(c.text or "" for c in node.findall("category"))
         summary = clean_text(_text(node, "description") or _text(node, CONTENT), limit=240)
         text = f"{title} {tags} {summary or ''}"
-        if not (FOOD_RE.search(text) or re.search(r"food|restaurant|drink", tags, re.I)) or not NEWS_RE.search(f"{title} {summary or ''}"):
+        is_food = food_only or FOOD_RE.search(text) or re.search(r"food|restaurant|drink", tags, re.I)
+        if not is_food or not NEWS_RE.search(f"{title} {summary or ''}"):
             continue
         items.append({
             "title": clean_text(title, limit=200),
@@ -99,5 +102,5 @@ def fetch_food_news(session=requests):
     for feed in FEEDS:
         response = session.get(feed["url"], headers={"User-Agent": USER_AGENT}, timeout=30)
         response.raise_for_status()
-        found += parse_feed(response.content, feed["source"], feed["label"])
+        found += parse_feed(response.content, feed["source"], feed["label"], food_only=feed["food_only"])
     return found

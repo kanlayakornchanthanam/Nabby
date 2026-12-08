@@ -13,4 +13,4 @@
 - `ANTHROPIC_API_KEY` — optional; only needed for the ticket-price lookup (skipped when missing)
 
 ## New openings and deals
-`backend/collectors/rss_food.py` reads Vancouver Magazine's public feed (`https://www.vanmag.com/feed`) and keeps recent posts about restaurant/cafe openings and food deals (headline, short excerpt, picture, link back; listed for 30 days, stored as type `deal`). They appear in the "New openings & deals" strip above the events. `python -m backend.run_collectors` fetches them with the other sources. Daily Hive, Vancouver Is Awesome and Scout Magazine block automated feed requests (403), so they are not used.
+`backend/collectors/rss_food.py` reads the public feeds of Vancouver Foodster and Vancity Buzz and keeps recent posts about restaurant/cafe openings and food deals (headline, short excerpt, picture, link back; listed for 30 days, stored as type `deal`). They appear in the "New openings & deals" strip above the events. `python -m backend.run_collectors` fetches them with the other sources. Daily Hive, Vancouver Is Awesome, Scout Magazine and Vancouver Magazine were checked and are blocked (403) or not updated, so they are not used.
