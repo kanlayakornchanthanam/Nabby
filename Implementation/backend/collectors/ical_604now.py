@@ -77,8 +77,8 @@ def _image_url(component):
     return None
 
 
-def parse_feed(ics_bytes):
-    """Convert iCal bytes into Nabby item dicts."""
+def parse_feed(ics_bytes, source="604now"):
+    """Convert iCal bytes into Nabby item dicts. `source` tags where they came from."""
     calendar = Calendar.from_ical(ics_bytes)
     items = []
     for event in calendar.walk("VEVENT"):
@@ -103,7 +103,7 @@ def parse_feed(ics_bytes):
             "date_end": _wall_clock_to_utc_text(event.get("dtend")),
             "lat": None,
             "lng": None,
-            "source": "604now",
+            "source": source,
             "url": url,
             "venue": location[:150] if location else None,
             "image_url": _image_url(event),

@@ -58,3 +58,7 @@ The 604 Now feed has no prices. `python -m backend.price_finder --limit 10` open
 ## Montréal
 
 `backend/collectors/montreal.py` reads the City of Montréal "Événements publics" open dataset (GeoJSON, daily, CC BY 4.0, credit: City of Montréal open data). It already includes coordinates and a free/paid flag. Each event stores its own time zone (`timezone` column, migration `005_timezone.sql`): Vancouver events use America/Vancouver, Montréal events use America/Toronto, and times are shown in the event's own zone. Reddit ratings read r/montreal for Montréal events. Type a city after "in" on the site to filter.
+
+## More cities
+
+`backend/collectors/civicplus_ical.py` reads city calendars that publish an iCal feed (Coquitlam so far, "City Calendar" only, council meetings skipped). To add another city, find its `/iCalendar.aspx` page, copy the feed URL into `CITY_FEEDS`, and add its fetch function to `run_collectors.py`. 604 Now already lists events across Metro Vancouver (Burnaby, Surrey, Richmond, Langley, North Vancouver and more). Checked and left out: City of Vancouver's events RSS (titles and dates only, mostly planning notices), Burnaby (no feed, HTML only).
