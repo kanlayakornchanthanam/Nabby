@@ -198,3 +198,8 @@ button { cursor: pointer; }
 .nearlist .meta { color: #5b5780; font-size: .9rem; }
 .nearlist small { color: #7c78a0; }
 .attrib { margin: 10px 0 0; font-size: .78rem; color: #7c78a0; }
+.nearlist li.place { grid-template-columns: 88px 1fr; gap: 12px; align-items: start; }
+.pphoto { width: 88px; height: 88px; object-fit: cover; border-radius: 10px; background: #eee9ff; display: block; }
+.pbody { display: grid; gap: 2px; min-width: 0; }
+.moodbtn { justify-self: start; margin-top: 4px; border: 1px solid #c9c2f2; background: #fff; color: #4338ca; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
+.mood.positive strong { color: #15803d; } .mood.negative strong { color: #b91c1c; } .mood.mixed strong { color: #a16207; }

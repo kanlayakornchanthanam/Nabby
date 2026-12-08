@@ -2,15 +2,27 @@
 // Google's terms do not allow keeping this data, so it is fetched live and never saved.
 import { distanceKm } from "./geo";
 
+// Each kind is a text query; where Google has a matching place type it is also used as a filter,
+// so photos and results match the chosen category (a "Cafés" result is a café, not a bakery that mentions coffee).
 export const KINDS = {
-  wellness: "yoga studio spa massage meditation",
-  cafe: "cafe coffee shop",
-  restaurant: "restaurant",
+  yoga: { query: "yoga studio pilates meditation" },
+  spa: { query: "spa massage", type: "spa" },
+  gym: { query: "gym fitness studio", type: "gym" },
+  cafe: { query: "cafe coffee shop", type: "cafe" },
+  restaurant: { query: "restaurant", type: "restaurant" },
+  bubbletea: { query: "bubble tea" },
+  bakery: { query: "bakery dessert", type: "bakery" },
+  bar: { query: "bar pub", type: "bar" },
+  museum: { query: "museum art gallery", type: "museum" },
+  park: { query: "park trail viewpoint", type: "park" },
 } as const;
 export type Kind = keyof typeof KINDS;
-export const isKind = (v: unknown): v is Kind => typeof v === "string" && v in KINDS;
+export const KIND_KEYS = Object.keys(KINDS) as Kind[];
+export const isKind = (v: unknown): v is Kind => typeof v === "string" && Object.prototype.hasOwnProperty.call(KINDS, v);
 
 export type Nearby = {
+  id: string | null;
+  photo: string | null;
   name: string;
   address: string | null;
   rating: number | null;
@@ -22,6 +34,8 @@ export type Nearby = {
 
 type Response = {
   places?: Array<{
+    id?: string;
+    photos?: Array<{ name?: string }>;
     displayName?: { text?: string };
     formattedAddress?: string;
     rating?: number;
@@ -39,10 +53,11 @@ export async function fetchNearby(kind: Kind, lat: number, lng: number, apiKey: 
       "Content-Type": "application/json",
       "X-Goog-Api-Key": apiKey,
       "X-Goog-FieldMask":
-        "places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.googleMapsUri,places.location,places.currentOpeningHours",
+        "places.id,places.photos,places.displayName,places.formattedAddress,places.rating,places.userRatingCount,places.googleMapsUri,places.location,places.currentOpeningHours",
     },
     body: JSON.stringify({
-      textQuery: KINDS[kind],
+      textQuery: KINDS[kind].query,
+      ...("type" in KINDS[kind] ? { includedType: KINDS[kind].type } : {}),
       maxResultCount: 10,
       rankPreference: "DISTANCE",
       locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: radiusM } },
@@ -56,6 +71,8 @@ export async function fetchNearby(kind: Kind, lat: number, lng: number, apiKey: 
     if (!name || !p.googleMapsUri) continue;
     const km = p.location?.latitude != null && p.location.longitude != null ? distanceKm(lat, lng, p.location.latitude, p.location.longitude) : null;
     out.push({
+      id: p.id ?? null,
+      photo: p.photos?.[0]?.name ?? null,
       name,
       address: p.formattedAddress ?? null,
       rating: p.rating ?? null,

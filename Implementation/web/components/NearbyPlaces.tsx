@@ -1,9 +1,8 @@
 "use client";
 import { useState } from "react";
 import { STRINGS, type Lang } from "@/lib/i18n";
-import type { Kind, Nearby } from "@/lib/nearby";
-
-const KIND_KEYS: Kind[] = ["wellness", "cafe", "restaurant"];
+import { KIND_KEYS, type Kind, type Nearby } from "@/lib/nearby";
+import type { Mood } from "@/lib/placemood";
 
 // Live Google Places results around the visitor; only asked for when a button is pressed.
 export default function NearbyPlaces({ me, lang }: { me: { lat: number; lng: number }; lang: Lang }) {
@@ -12,12 +11,26 @@ export default function NearbyPlaces({ me, lang }: { me: { lat: number; lng: num
   const [places, setPlaces] = useState<Nearby[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [moods, setMoods] = useState<Record<string, Mood | "loading" | "error">>({});
+
+  async function loadMood(id: string) {
+    setMoods((m) => ({ ...m, [id]: "loading" }));
+    try {
+      const res = await fetch("/api/nearby/mood", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
+      if (!res.ok) throw new Error();
+      const mood = (await res.json()) as Mood;
+      setMoods((m) => ({ ...m, [id]: mood }));
+    } catch {
+      setMoods((m) => ({ ...m, [id]: "error" }));
+    }
+  }
 
   async function load(k: Kind) {
     setKind(k);
     setLoading(true);
     setError(null);
     setPlaces(null);
+    setMoods({});
     try {
       const res = await fetch("/api/nearby", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: k, lat: me.lat, lng: me.lng }) });
       const data = await res.json();
@@ -43,14 +56,29 @@ export default function NearbyPlaces({ me, lang }: { me: { lat: number; lng: num
       {places && places.length > 0 && (
         <ul className="nearlist">
           {places.map((p) => (
-            <li key={p.url}>
-              <a href={p.url} target="_blank" rel="noopener noreferrer"><strong>{p.name}</strong></a>
-              <span className="meta">
-                {p.rating != null && <>★ {p.rating.toFixed(1)}{p.count ? ` (${p.count.toLocaleString("en-CA")})` : ""}</>}
-                {p.km != null && <> · {p.km < 10 ? p.km.toFixed(1) : Math.round(p.km)} km</>}
-                {p.openNow != null && <> · {p.openNow ? t.openNow : t.closedNow}</>}
-              </span>
-              {p.address && <small>{p.address}</small>}
+            <li key={p.url} className="place">
+              {p.photo ? <img className="pphoto" src={`/api/nearby/photo?name=${encodeURIComponent(p.photo)}`} alt={p.name} loading="lazy" /> : <div className="pphoto none" aria-hidden="true" />}
+              <div className="pbody">
+                <a href={p.url} target="_blank" rel="noopener noreferrer"><strong>{p.name}</strong></a>
+                <span className="meta">
+                  {p.rating != null && <>★ {p.rating.toFixed(1)}{p.count ? ` (${p.count.toLocaleString("en-CA")})` : ""}</>}
+                  {p.km != null && <> · {p.km < 10 ? p.km.toFixed(1) : Math.round(p.km)} km</>}
+                  {p.openNow != null && <> · {p.openNow ? t.openNow : t.closedNow}</>}
+                </span>
+                {p.address && <small>{p.address}</small>}
+                {p.id && (() => {
+                  const m = moods[p.id];
+                  if (!m) return <button className="moodbtn" onClick={() => loadMood(p.id!)}>{t.showMood}</button>;
+                  if (m === "loading") return <small>{t.checking}</small>;
+                  if (m === "error") return <small>Google did not answer right now.</small>;
+                  return (
+                    <small className={`mood ${m.mood}`}>
+                      <strong>{t.moodTitle}: {t.moods[m.mood]}</strong>
+                      {m.found && ` (${m.score!.toFixed(2)}) · ${t.moodBasis(m.reviews)}`}
+                    </small>
+                  );
+                })()}
+              </div>
             </li>
           ))}
         </ul>

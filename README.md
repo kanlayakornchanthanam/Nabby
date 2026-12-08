@@ -67,3 +67,9 @@ The 604 Now feed has no prices. `python -m backend.price_finder --limit 10` open
 
 - 604 Now events come with a picture and a description from the feed. The City of Montréal data has no pictures, so `python -m backend.page_details --limit 40` reads each event page's preview picture and summary (the og:image and og:description tags). It respects robots.txt, pauses between requests, and looks at each page once. Pictures are hot-linked with a link back to the organizer's page. Needs migration `006_description_page.sql`.
 - Pictures from earlier years' editions are not reused: a past poster can show the wrong dates, so events without a picture show a coloured placeholder instead.
+
+## Places near you (Google Places, live)
+- After pressing **Near me**, pick a category: Yoga & Pilates, Spa & Massage, Gyms, Cafés, Restaurants, Bubble tea, Bakeries & Desserts, Bars & Pubs, Museums & Galleries, Parks & Trails. Where Google has a matching place type it is used as a filter, so results and photos match the category.
+- Each place shows a photo (streamed through `/api/nearby/photo` so the API key stays on the server), rating, distance and open/closed.
+- **Review mood** (button per place): reads up to 5 recent Google reviews, scores them with VADER sentiment analysis and shows Mostly positive / Mixed / Mostly negative. Only the aggregate is shown, nothing is stored.
+- Cost: photos and review lookups are billed by Google per call, which is why mood is on demand. Requires **Places API (New)** enabled.
