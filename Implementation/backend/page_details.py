@@ -10,6 +10,7 @@ link back to the organizer's page; nothing is copied or resold.
 """
 import argparse
 import time
+from collections import Counter
 from datetime import datetime, timezone
 from urllib.parse import urljoin
 
@@ -20,6 +21,7 @@ from backend.price_finder import fetch_html
 from backend.textutil import clean_text, is_blank
 
 PAUSE_SECONDS = 1.5
+GENERIC_AFTER = 3  # the same picture on this many pages of one run is a site logo, not an event photo
 
 
 def read_preview(html, page_url):
@@ -56,21 +58,27 @@ def enrich_pages(client, limit=40, session=None, pause=PAUSE_SECONDS):
         .data
         or []
     )
-    got_image = 0
+    # Read every page first, then save, so a picture repeated across pages can be recognised as a logo
+    found = []
     for row in rows:
-        update = {"page_checked_at": datetime.now(timezone.utc).isoformat()}
         html = fetch_html(row["url"], session)  # None when robots.txt says no or the page fails
-        if html:
-            image, description = read_preview(html, row["url"])
-            if image:
-                update["image_url"] = image
-                got_image += 1
-            if description and is_blank(row.get("description")):
-                update["description"] = description
+        image, description = read_preview(html, row["url"]) if html else (None, None)
+        found.append((row, image, description))
+        time.sleep(pause)
+
+    counts = Counter(image for _, image, _ in found if image)
+    generic = {image for image, n in counts.items() if n >= GENERIC_AFTER}
+    got_image = 0
+    for row, image, description in found:
+        update = {"page_checked_at": datetime.now(timezone.utc).isoformat()}
+        if image and image not in generic:
+            update["image_url"] = image
+            got_image += 1
+        if description and is_blank(row.get("description")):
+            update["description"] = description
         client.table("items").update(update).eq("id", row["id"]).execute()
         print(f"[page] {row['title'][:50]}: " + ("image" if "image_url" in update else "no image"))
-        time.sleep(pause)
-    print(f"[page] checked {len(rows)}, images found {got_image}")
+    print(f"[page] checked {len(rows)}, images found {got_image}, skipped {len(generic)} shared logo(s)")
     return got_image
 
 

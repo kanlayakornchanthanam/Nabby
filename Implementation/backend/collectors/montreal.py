@@ -65,6 +65,10 @@ def _to_utc_text(value, end_of_day=False):
     return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
 
 
+# Council sittings and similar meetings are not events to go to
+MEETING_RE = re.compile(r"conseil municipal|conseil d'arrondissement|conseil de ville|seance du conseil|assemblee publique|consultation publique|city council|public meeting", re.I)
+
+
 def _is_free(cost):
     text = _plain(cost)
     return text.startswith("gratuit") or text in ("free", "gratuite")
@@ -116,6 +120,8 @@ def parse_events(geojson, now=None):
         start = _to_utc_text(props.get("date_debut"))
         end = _to_utc_text(props.get("date_fin"), end_of_day=True)
         if not title or not url or not start:
+            continue
+        if MEETING_RE.search(_plain(title)) or "seance publique" in _plain(props.get("type_evenement")):
             continue
         if "ligne" in _plain(props.get("emplacement")) or "online" in _plain(props.get("emplacement")):
             continue  # online events are not "near you"
