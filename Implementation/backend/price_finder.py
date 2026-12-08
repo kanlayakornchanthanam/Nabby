@@ -28,6 +28,7 @@ from bs4 import BeautifulSoup
 
 from backend.collectors.ical_604now import FREE_RE
 from backend.db_client import get_client
+from backend.priority import pick_rows
 
 USER_AGENT = "Nabby/0.1 (Douglas College student project)"
 DEFAULT_MODEL = "claude-haiku-5-5"
@@ -225,17 +226,14 @@ def price_for_event(item, session=requests, llm=call_claude):
 # ---------- saving ----------
 
 def enrich_prices(client, limit=10, session=requests, llm=call_claude, pause=PAUSE_SECONDS):
-    rows = (
-        client.table("items")
+    rows = pick_rows(
+        lambda: client.table("items")
         .select("id,title,url,is_free,price")
         .is_("price", "null")
         .eq("is_free", False)
         .is_("price_checked_at", "null")
-        .not_.is_("url", "null")
-        .limit(limit)
-        .execute()
-        .data
-        or []
+        .not_.is_("url", "null"),
+        limit,
     )
     found = 0
     for row in rows:

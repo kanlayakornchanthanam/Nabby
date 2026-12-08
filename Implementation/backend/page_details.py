@@ -18,6 +18,7 @@ from bs4 import BeautifulSoup
 
 from backend.db_client import get_client
 from backend.price_finder import fetch_html
+from backend.priority import pick_rows
 from backend.textutil import clean_text, is_blank
 
 PAUSE_SECONDS = 1.5
@@ -47,16 +48,13 @@ def enrich_pages(client, limit=40, session=None, pause=PAUSE_SECONDS):
     import requests
 
     session = session or requests
-    rows = (
-        client.table("items")
+    rows = pick_rows(
+        lambda: client.table("items")
         .select("id,title,url,image_url,description")
         .is_("image_url", "null")
         .is_("page_checked_at", "null")
-        .not_.is_("url", "null")
-        .limit(limit)
-        .execute()
-        .data
-        or []
+        .not_.is_("url", "null"),
+        limit,
     )
     # Read every page first, then save, so a picture repeated across pages can be recognised as a logo
     found = []
