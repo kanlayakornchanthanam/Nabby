@@ -53,7 +53,6 @@ button { cursor: pointer; }
 .toggle input { width: 18px; height: 18px; accent-color: var(--violet); }
 .field { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: var(--muted); }
 .field input, .field select { padding: 6px 8px; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink); }
-.field input[type=number] { width: 74px; }
 .field-row { display: flex; align-items: center; gap: 14px; }
 .ghost { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1px solid var(--violet); background: #fff; color: var(--violet); border-radius: 4px; font-size: 0.9rem; }
 .ghost:hover { background: var(--violet-soft); }
@@ -132,4 +131,27 @@ button { cursor: pointer; }
   .navlinks { gap: 16px; }
   .view-tools { margin-left: 0; }
   .dr-input { min-width: 0; }
+}
+
+/* city field in the headline */
+.cityfield { position: relative; display: inline-flex; align-items: center; }
+.cityfield input { width: 11em; max-width: 100%; padding: 2px 28px 4px 0; border: 0; border-bottom: 2px solid rgba(255, 255, 255, 0.65); border-radius: 0; background: transparent; color: #fff; font: inherit; outline: none; }
+.cityfield input::placeholder { color: rgba(255, 255, 255, 0.78); }
+.cityfield input:focus { border-bottom-color: #fff; }
+.cityfield button { position: absolute; right: 0; background: none; border: 0; color: #fff; font-size: 1.6rem; line-height: 1; opacity: 0.8; }
+
+/* price field */
+.money { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 4px; background: #fff; color: var(--ink); }
+.money i { padding: 0 2px 0 9px; font-style: normal; color: var(--muted); }
+.money input { width: 86px; border: 0; background: transparent; padding: 6px 8px 6px 2px; outline: none; }
+.money:focus-within { border-color: var(--violet); box-shadow: 0 0 0 2px var(--violet-soft); }
+
+/* calendar footer */
+.dr-foot { display: flex; justify-content: space-between; padding: 10px 14px; border-top: 1px solid var(--line); }
+.dr-foot button { background: none; border: 0; padding: 4px 2px; color: var(--violet); font-weight: 600; font-size: 0.88rem; }
+
+@media (max-width: 720px) {
+  .dr-pop { position: fixed; top: 170px; left: 50%; transform: translateX(-50%); width: min(340px, calc(100vw - 24px)); }
+  .cityfield { width: 100%; }
+  .cityfield input { width: 100%; }
 }

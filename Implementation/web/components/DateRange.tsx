@@ -25,7 +25,18 @@ export default function DateRange({ value, onChange, todayKey }: { value: Range;
     setOpen(false);
   }
 
-  const text = value.from ? `${keyLabel(value.from)}  –  ${value.to ? keyLabel(value.to) : "pick an end date"}` : "Any date";
+  function today() {
+    setYear(Number(todayKey.slice(0, 4)));
+    setMonth(Number(todayKey.slice(5, 7)) - 1);
+    onChange({ from: todayKey, to: todayKey });
+    setOpen(false);
+  }
+
+  const text = !value.from
+    ? "Any date"
+    : value.to === value.from
+      ? (value.from === todayKey ? "Today" : keyLabel(value.from))
+      : `${keyLabel(value.from)}  –  ${value.to ? keyLabel(value.to) : "pick an end date"}`;
 
   return (
     <div className="daterange">
@@ -52,6 +63,10 @@ export default function DateRange({ value, onChange, todayKey }: { value: Range;
                 const cls = ["dr-cell", c.inMonth ? "" : "out", inRange ? "in" : "", c.key === value.from ? "start" : "", c.key === end && value.from ? "end" : "", c.key === todayKey ? "today" : ""].join(" ");
                 return <button type="button" key={c.key} className={cls} onClick={() => pick(c.key)}>{c.day}</button>;
               })}
+            </div>
+            <div className="dr-foot">
+              <button type="button" onClick={today}>Today</button>
+              <button type="button" onClick={() => { onChange({ from: null, to: null }); setOpen(false); }}>Any date</button>
             </div>
           </div>
         </>

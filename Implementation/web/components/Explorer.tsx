@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { overlaps, vanKey } from "@/lib/calendar";
+import { cityOf, matchesPlace } from "@/lib/city";
 import { distanceKm } from "@/lib/geo";
 import { parseUtc, sortTime } from "@/lib/time";
 import type { Item } from "@/lib/types";
@@ -18,7 +19,9 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
 
   const [freeOnly, setFreeOnly] = useState(false);
   const [category, setCategory] = useState("All");
-  const [maxPrice, setMaxPrice] = useState(100);
+  const [maxPriceText, setMaxPriceText] = useState(""); // empty = no limit
+  const [place, setPlace] = useState("");
+  const maxPrice = maxPriceText === "" ? Infinity : Number(maxPriceText);
   const [range, setRange] = useState<Range>({ from: null, to: null });
   const [count, setCount] = useState(PAGE);
   const [view, setView] = useState<"list" | "grid">("list");
@@ -48,10 +51,16 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
     [items],
   );
 
+  const cities = useMemo(
+    () => [...new Set(items.map((i) => cityOf(i.venue)).filter((c): c is string => !!c))].sort(),
+    [items],
+  );
+
   const away = (i: Item) => (me && i.lat != null && i.lng != null ? distanceKm(me.lat, me.lng, i.lat, i.lng) : null);
 
-  const { matches, hiddenNoLocation } = useMemo(() => {
+  const { matches, hiddenNoLocation, nearest } = useMemo(() => {
     let hidden = 0;
+    let nearestKm = null as number | null;
     const list = items.filter((i) => {
       const start = parseUtc(i.date_start);
       const end = parseUtc(i.date_end);
@@ -60,6 +69,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       if (freeOnly && !i.is_free) return false;
       if (category !== "All" && i.category !== category) return false;
       if (!i.is_free && i.price != null && i.price > maxPrice) return false;
+      if (!matchesPlace(i.venue, place)) return false;
       if (range.from) {
         if (!start) return false;
         const s = vanKey(start);
@@ -69,6 +79,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       if (me) {
         const d = away(i);
         if (d === null) { hidden += 1; return false; }
+        nearestKm = nearestKm === null ? d : Math.min(nearestKm, d);
         if (d > radius) return false;
       }
       return true;
@@ -78,11 +89,11 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       if (me) return (away(a) ?? 0) - (away(b) ?? 0);
       return sortTime(parseUtc(a.date_start), now) - sortTime(parseUtc(b.date_start), now);
     });
-    return { matches: list, hiddenNoLocation: hidden };
+    return { matches: list, hiddenNoLocation: hidden, nearest: nearestKm };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, now, freeOnly, category, maxPrice, range, me, radius]);
+  }, [items, now, freeOnly, category, maxPrice, range, me, radius, place]);
 
-  useEffect(() => setCount(PAGE), [freeOnly, category, maxPrice, range, me, radius]);
+  useEffect(() => setCount(PAGE), [freeOnly, category, maxPrice, range, me, radius, place]);
   const shown = matches.slice(0, count);
 
   return (
@@ -106,7 +117,12 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
                 {categories.map((c) => <option key={c} value={c}>{c === "All" ? "Any category" : c}</option>)}
               </select>
             </label>
-            <span>event in <em>Metro Vancouver</em></span>
+            <span>event in</span>
+            <span className="cityfield">
+              <input list="cities" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Metro Vancouver" aria-label="City" autoComplete="off" enterKeyHint="search" />
+              <datalist id="cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
+              {place && <button type="button" onClick={() => setPlace("")} aria-label="Clear city">×</button>}
+            </span>
           </h1>
         </div>
       </header>
@@ -119,13 +135,17 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
           </label>
           <DateRange value={range} onChange={setRange} todayKey={todayKey} />
           <label className="field">Max price
-            <input type="number" min={0} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value) || 0)} />
+            <span className="money">
+              <i>$</i>
+              <input type="text" inputMode="decimal" placeholder="No limit" value={maxPriceText}
+                onChange={(e) => setMaxPriceText(e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))} />
+            </span>
           </label>
           {me ? (
             <div className="field-row">
               <label className="field">Within
                 <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
-                  {[5, 10, 25, 50].map((n) => <option key={n} value={n}>{n} km</option>)}
+                  {[5, 10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} km</option>)}
                 </select>
               </label>
               <button className="link-btn" onClick={() => setMe(null)}>Show everywhere</button>
@@ -146,7 +166,10 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
 
         <p className="count">{matches.length} {matches.length === 1 ? "event" : "events"}{matches.length > shown.length ? ` · showing ${shown.length}` : ""}</p>
         {shown.length === 0 ? (
-          <div className="empty">No events match. Try other dates or loosen the filters.</div>
+          <div className="empty">
+            No events match. Try other dates or loosen the filters.
+            {me && nearest !== null && <div>The closest match to you is {nearest < 10 ? nearest.toFixed(1) : Math.round(nearest)} km away. Try a larger distance or “Show everywhere”.</div>}
+          </div>
         ) : (
           <div className={view === "grid" ? "cards grid" : "cards"}>
             {shown.map((i) => <EventCard key={i.id} item={i} now={now} distanceKm={away(i)} />)}
