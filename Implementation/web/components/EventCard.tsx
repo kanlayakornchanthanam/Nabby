@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { cachedBuzz } from "@/lib/buzz";
-import { formatWhen, parseUtc, sortTime } from "@/lib/time";
+import { formatWhen, monthDay, parseUtc, sortTime, tzOf } from "@/lib/time";
 import type { Buzz, Item, PlaceRating } from "@/lib/types";
 
 async function post<T>(path: string, id: string): Promise<T> {
@@ -11,10 +11,6 @@ async function post<T>(path: string, id: string): Promise<T> {
   return data as T;
 }
 
-const TZ = "America/Vancouver";
-const monthFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, month: "short" });
-const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, day: "2-digit" });
-
 export default function EventCard({ item, now, distanceKm }: { item: Item; now: Date; distanceKm?: number | null }) {
   const [buzz, setBuzz] = useState<Buzz | null>(() => cachedBuzz(item, now));
   const [place, setPlace] = useState<PlaceRating | null>(null);
@@ -22,6 +18,8 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(() => cachedBuzz(item, now) !== null);
 
+  const tz = tzOf(item);
+  const when = (a: Date | null, b: Date | null) => formatWhen(a, b, now, tz);
   const start = parseUtc(item.date_start);
   const end = parseUtc(item.date_end);
   const ongoing = !!start && start < now && !!end;
@@ -61,14 +59,14 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
             <div className="where">{place1 ? `in ${place1}` : "Location to be announced"}</div>
           </div>
           {bigDate && (
-            <div className="bigdate" aria-label={formatWhen(start, end, now)}>
-              <span>{ongoing ? "Until" : monthFmt.format(bigDate)}</span>
-              <strong>{dayFmt.format(bigDate)}</strong>
-              {ongoing && <span className="mon">{monthFmt.format(bigDate)}</span>}
+            <div className="bigdate" aria-label={when(start, end)}>
+              <span>{ongoing ? "Until" : monthDay(bigDate, tz).month}</span>
+              <strong>{monthDay(bigDate, tz).day}</strong>
+              {ongoing && <span className="mon">{monthDay(bigDate, tz).month}</span>}
             </div>
           )}
         </div>
-        <div className="when">{formatWhen(start, end, now)}</div>
+        <div className="when">{when(start, end)}</div>
         <div className="facts">
           <span className={item.is_free ? "free" : ""}>
             {price}
@@ -89,7 +87,7 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
             {buzz.score !== null && ` (${buzz.score.toFixed(2)} from ${buzz.mentions} ${buzz.mentions === 1 ? "mention" : "mentions"})`}
             {buzz.snippet && (
               <blockquote>
-                “{buzz.snippet}”{buzz.url && <> — <a href={buzz.url} target="_blank" rel="noopener noreferrer">r/vancouver</a></>}
+                “{buzz.snippet}”{buzz.url && <> — <a href={buzz.url} target="_blank" rel="noopener noreferrer">on Reddit</a></>}
               </blockquote>
             )}
           </div>

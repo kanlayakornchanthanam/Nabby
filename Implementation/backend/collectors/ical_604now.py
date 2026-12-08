@@ -107,6 +107,7 @@ def parse_feed(ics_bytes):
             "url": url,
             "venue": location[:150] if location else None,
             "image_url": _image_url(event),
+            "timezone": "America/Vancouver",
         })
     return items
 

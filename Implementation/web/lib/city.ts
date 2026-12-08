@@ -1,6 +1,7 @@
 // Pulls the city out of a venue address such as
 // "Burnaby Village Museum, 6501 Deer Lake Ave, Burnaby, BC, V5G 3T6, Canada".
-const PROVINCE = /^(bc|b\.c\.|british columbia)$/i;
+const PROVINCE = /^(bc|b\.c\.|british columbia|qc|québec|quebec)$/i;
+const plain = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 export function cityOf(venue: string | null): string | null {
   if (!venue) return null;
@@ -12,8 +13,7 @@ export function cityOf(venue: string | null): string | null {
 }
 
 export function matchesPlace(venue: string | null, typed: string): boolean {
-  const q = typed.trim().toLowerCase();
+  const q = plain(typed.trim());
   if (!q) return true;
-  const city = cityOf(venue)?.toLowerCase() ?? "";
-  return city.includes(q) || (venue ?? "").toLowerCase().includes(q);
+  return plain(cityOf(venue) ?? "").includes(q) || plain(venue ?? "").includes(q); // "montreal" finds "Montréal"
 }

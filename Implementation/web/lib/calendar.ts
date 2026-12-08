@@ -1,12 +1,19 @@
 const TZ = "America/Vancouver";
-const keyFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" });
+const keyFmts = new Map<string, Intl.DateTimeFormat>();
 const labelFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", year: "numeric", month: "short", day: "2-digit" });
 const monthFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", month: "long", year: "numeric" });
 
 // "2026-12-08": the calendar day in Vancouver. Keys compare correctly as plain strings.
-export function vanKey(d: Date): string {
-  return keyFmt.format(d);
+export function dayKey(d: Date, tz: string = TZ): string {
+  let f = keyFmts.get(tz);
+  if (!f) {
+    f = new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" });
+    keyFmts.set(tz, f);
+  }
+  return f.format(d);
 }
+
+export const vanKey = (d: Date) => dayKey(d, TZ);
 
 export function keyLabel(key: string): string {
   return labelFmt.format(new Date(`${key}T12:00:00Z`));

@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cityOf } from "@/lib/city";
 import { fetchPlaceRating } from "@/lib/places";
 import { publicClient } from "@/lib/supabase";
 import type { Item } from "@/lib/types";
@@ -19,10 +20,10 @@ export async function POST(request: Request) {
   if (!id) return NextResponse.json({ error: "Missing event id." }, { status: 400 });
 
   try {
-    const { data } = await publicClient().from("items").select("title,venue").eq("id", id).maybeSingle();
-    const item = data as Pick<Item, "title" | "venue"> | null;
+    const { data } = await publicClient().from("items").select("title,venue,lat,lng").eq("id", id).maybeSingle();
+    const item = data as Pick<Item, "title" | "venue" | "lat" | "lng"> | null;
     if (!item) return NextResponse.json({ error: "Event not found." }, { status: 404 });
-    return NextResponse.json(await fetchPlaceRating(item.venue, item.title, apiKey));
+    return NextResponse.json(await fetchPlaceRating(item.venue, item.title, apiKey, fetch, { city: cityOf(item.venue), lat: item.lat, lng: item.lng }));
   } catch {
     return NextResponse.json({ error: "Google did not answer right now." }, { status: 502 });
   }

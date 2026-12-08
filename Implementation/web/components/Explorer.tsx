@@ -1,10 +1,10 @@
 "use client";
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
-import { overlaps, vanKey } from "@/lib/calendar";
+import { dayKey, overlaps, vanKey } from "@/lib/calendar";
 import { cityOf, matchesPlace } from "@/lib/city";
 import { distanceKm } from "@/lib/geo";
-import { parseUtc, sortTime } from "@/lib/time";
+import { parseUtc, sortTime, tzOf } from "@/lib/time";
 import type { Item } from "@/lib/types";
 import DateRange, { type Range } from "./DateRange";
 import EventCard from "./EventCard";
@@ -40,7 +40,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       (pos) => { setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setLocating(false); },
       (err) => {
         setLocating(false);
-        setLocError(err.code === err.PERMISSION_DENIED ? "Location permission was declined. Showing all of Metro Vancouver." : "Could not get your location.");
+        setLocError(err.code === err.PERMISSION_DENIED ? "Location permission was declined. Showing events everywhere." : "Could not get your location.");
       },
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
     );
@@ -72,8 +72,9 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       if (!matchesPlace(i.venue, place)) return false;
       if (range.from) {
         if (!start) return false;
-        const s = vanKey(start);
-        const e = end ? vanKey(end) : s;
+        const tz = tzOf(i);
+        const s = dayKey(start, tz);
+        const e = end ? dayKey(end, tz) : s;
         if (!overlaps(s, e, range.from, range.to ?? range.from)) return false;
       }
       if (me) {
@@ -108,7 +109,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
               <a href="#about">About</a>
             </div>
           </nav>
-          <p className="crumb">Metro Vancouver · free events first</p>
+          <p className="crumb">Vancouver · Montréal · free events first</p>
           <h1>
             <span>Looking for a</span>
             <label className="chip">
@@ -119,7 +120,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
             </label>
             <span>event in</span>
             <span className="cityfield">
-              <input list="cities" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="Metro Vancouver" aria-label="City" autoComplete="off" enterKeyHint="search" />
+              <input list="cities" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="any city" aria-label="City" autoComplete="off" enterKeyHint="search" />
               <datalist id="cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
               {place && <button type="button" onClick={() => setPlace("")} aria-label="Clear city">×</button>}
             </span>

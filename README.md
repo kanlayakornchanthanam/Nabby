@@ -54,3 +54,7 @@ The 604 Now feed has no prices. `python -m backend.price_finder --limit 10` open
 
 - **Near me** asks the browser for location permission; the position stays in the visitor's browser and is never sent to or stored by Nabby.
 - **Show rating** now shows Reddit sentiment and, if `GOOGLE_PLACES_API_KEY` is set on Vercel, the venue's Google Maps star rating (fetched live, never stored, per Google's terms).
+
+## Montréal
+
+`backend/collectors/montreal.py` reads the City of Montréal "Événements publics" open dataset (GeoJSON, daily, CC BY 4.0, credit: City of Montréal open data). It already includes coordinates and a free/paid flag. Each event stores its own time zone (`timezone` column, migration `005_timezone.sql`): Vancouver events use America/Vancouver, Montréal events use America/Toronto, and times are shown in the event's own zone. Reddit ratings read r/montreal for Montréal events. Type a city after "in" on the site to filter.

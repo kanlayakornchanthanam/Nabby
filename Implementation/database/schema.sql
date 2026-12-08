@@ -14,6 +14,7 @@ create table items (
   url text,
   venue text,
   image_url text,
+  timezone text default 'America/Vancouver',  -- zone the event happens in
   confidence float default 1.0,
   score float,
   -- Reddit sentiment cache, filled on demand by the "Show rating" button

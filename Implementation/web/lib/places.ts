@@ -29,6 +29,7 @@ export async function fetchPlaceRating(
   title: string,
   apiKey: string,
   doFetch: typeof fetch = fetch,
+  where: { city?: string | null; lat?: number | null; lng?: number | null } = {},
 ): Promise<PlaceRating> {
   const query = venueQuery(venue, title);
   const res = await doFetch("https://places.googleapis.com/v1/places:searchText", {
@@ -39,9 +40,15 @@ export async function fetchPlaceRating(
       "X-Goog-FieldMask": "places.displayName,places.rating,places.userRatingCount,places.googleMapsUri",
     },
     body: JSON.stringify({
-      textQuery: `${query} Vancouver BC`,
+      textQuery: where.city ? `${query} ${where.city}` : query,
       maxResultCount: 1,
-      locationBias: { circle: { center: { latitude: 49.2827, longitude: -123.1207 }, radius: 60000 } },
+      // Prefer results near the event itself; fall back to Vancouver
+      locationBias: {
+        circle: {
+          center: { latitude: where.lat ?? 49.2827, longitude: where.lng ?? -123.1207 },
+          radius: where.lat != null ? 30000 : 60000,
+        },
+      },
     }),
     cache: "no-store",
   });

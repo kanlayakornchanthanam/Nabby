@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { cachedBuzz } from "@/lib/buzz";
-import { fetchBuzz, realRedditApi, RatingError, withLabel } from "@/lib/sentiment";
+import { cityOf } from "@/lib/city";
+import { fetchBuzz, realRedditApi, RatingError, subredditFor, withLabel } from "@/lib/sentiment";
 import { adminClient, publicClient } from "@/lib/supabase";
 import type { Item } from "@/lib/types";
 
@@ -25,7 +26,7 @@ export async function POST(request: Request) {
     const cached = cachedBuzz(item);
     if (cached) return NextResponse.json(cached);
 
-    const raw = await fetchBuzz(realRedditApi(), item.title, item.venue);
+    const raw = await fetchBuzz(realRedditApi(subredditFor(cityOf(item.venue))), item.title, item.venue);
     const buzz = withLabel(raw, new Date());
 
     const admin = adminClient();

@@ -5,7 +5,15 @@ import { SentimentIntensityAnalyzer } from "vader-sentiment";
 import { labelFor } from "./buzz";
 import type { Buzz } from "./types";
 
-export const SUBREDDIT = "vancouver";
+export const DEFAULT_SUBREDDIT = "vancouver";
+
+// Which local subreddit to read for an event's city
+export function subredditFor(city: string | null): string {
+  const c = (city ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  if (c.includes("montreal") || c.includes("laval") || c.includes("longueuil")) return "montreal";
+  if (c.includes("quebec")) return "QuebecCity";
+  return DEFAULT_SUBREDDIT;
+}
 const MAX_POSTS = 10;
 const COMMENT_POSTS = 3;
 const COMMENTS_PER_POST = 5;
@@ -136,10 +144,10 @@ async function redditGet(path: string, params: Record<string, string>): Promise<
 
 type Listing<T> = { data?: { children?: Array<{ data: T }> } };
 
-export function realRedditApi(): RedditApi {
+export function realRedditApi(subreddit: string = DEFAULT_SUBREDDIT): RedditApi {
   return {
     async search(query) {
-      const json = (await redditGet(`/r/${SUBREDDIT}/search`, {
+      const json = (await redditGet(`/r/${subreddit}/search`, {
         q: query, restrict_sr: "1", sort: "relevance", t: "year", limit: String(MAX_POSTS),
       })) as Listing<RedditPost>;
       return (json.data?.children ?? []).map((c) => c.data);

@@ -1,6 +1,7 @@
 import requests
 
 from backend.collectors.ical_604now import fetch_604now_events
+from backend.collectors.montreal import fetch_montreal_events
 from backend.db_client import get_client, upsert_item
 from backend.geocode import geocode
 
@@ -16,7 +17,7 @@ def describe_error(ex):
 
 def collect_all():
     """Run every source; one broken source never stops the others."""
-    sources = [("604now", fetch_604now_events)]
+    sources = [("604now", fetch_604now_events), ("montreal", fetch_montreal_events)]
 
     items = []
     for name, fetch in sources:

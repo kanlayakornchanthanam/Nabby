@@ -22,6 +22,7 @@ export type Item = {
   buzz_checked_at: string | null;
   price_source_url: string | null;
   price_quote: string | null;
+  timezone: string | null;
 };
 
 export type PlaceRating = {
