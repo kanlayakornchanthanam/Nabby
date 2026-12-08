@@ -23,6 +23,10 @@ create table items (
   buzz_url text,
   buzz_matched_on text,
   buzz_checked_at timestamptz,
+  -- Price found on the official event page (backend/price_finder.py)
+  price_source_url text,
+  price_quote text,
+  price_checked_at timestamptz,
   created_at timestamp default now()
 );
 

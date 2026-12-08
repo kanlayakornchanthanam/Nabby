@@ -87,9 +87,24 @@ def attach_coordinates(client, items, lookup=geocode, limit=MAX_GEOCODE_PER_RUN)
     return items
 
 
+def keep_found_prices(client, items):
+    """Do not let a fresh feed overwrite a price that price_finder already found.
+
+    The feed has no price, so its items carry price=None and is_free from the
+    description. Rows with a verified price source keep their stored values.
+    """
+    rows = client.table("items").select("url,price_source_url").execute().data or []
+    protected = {r["url"] for r in rows if r.get("url") and r.get("price_source_url")}
+    for item in items:
+        if item.get("url") in protected:
+            item.pop("price", None)
+            item.pop("is_free", None)
+    return items
+
+
 def main():
     client = get_client()
-    items = attach_coordinates(client, collect_all())
+    items = keep_found_prices(client, attach_coordinates(client, collect_all()))
     saved = 0
     for item in items:
         try:

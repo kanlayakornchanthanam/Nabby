@@ -28,3 +28,6 @@ select, input[type=number] { font:inherit; padding:6px 8px; border:1px solid var
 .empty { padding:24px; text-align:center; color:var(--muted); }
 footer { margin-top:32px; color:var(--muted); font-size:.82rem; }
 @media (max-width:600px) { .card { grid-template-columns:1fr; } }
+.nearme { display:flex; gap:12px; align-items:end; margin-left:auto; }
+.nearme .btn { margin-top:0; }
+.src { font-size:.8rem; font-weight:400; }

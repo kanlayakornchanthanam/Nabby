@@ -20,6 +20,16 @@ export type Item = {
   buzz_url: string | null;
   buzz_matched_on: string | null;
   buzz_checked_at: string | null;
+  price_source_url: string | null;
+  price_quote: string | null;
+};
+
+export type PlaceRating = {
+  found: boolean;
+  name?: string;
+  rating?: number;
+  count?: number;
+  url?: string;
 };
 
 export type Buzz = {
