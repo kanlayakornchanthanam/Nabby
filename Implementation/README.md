@@ -14,3 +14,6 @@
 
 ## New openings and deals
 `backend/collectors/rss_food.py` reads the public feeds of Vancouver Foodster and Vancity Buzz and keeps recent posts about restaurant/cafe openings and food deals (headline, short excerpt, picture, link back; listed for 30 days, stored as type `deal`). They appear in the "New openings & deals" strip above the events. `python -m backend.run_collectors` fetches them with the other sources. Daily Hive, Vancouver Is Awesome, Scout Magazine and Vancouver Magazine were checked and are blocked (403) or not updated, so they are not used.
+
+## Wellness, cafés and food near you
+After pressing Near me, a panel offers Wellness / Cafés / Restaurants buttons. Pressing one asks Google Places (live, never saved) for places around the visitor and lists name, rating, distance, open-now and a Google Maps link. It needs `GOOGLE_PLACES_API_KEY` in Vercel (Project → Settings → Environment Variables, then Redeploy). Only the rounded position (about 1 km) is sent, and only when a button is pressed.

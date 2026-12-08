@@ -22,6 +22,8 @@ const en = {
   noGoogle: "No Google rating found for this venue.", dateTba: "Date TBA", nowThrough: "Now through",
   origIn: (l: string) => `Original text in ${l === "fr" ? "French" : "English"}`,
   dealsTitle: "New openings & deals", posted: "posted",
+  nearbyTitle: "Wellness, cafés and food near you", kinds: { wellness: "Wellness", cafe: "Cafés", restaurant: "Restaurants" },
+  nothingNearby: "Nothing found close by.", openNow: "Open now", closedNow: "Closed now", googleMaps: "Places from Google Maps, shown live and not saved.",
   aboutTitle: "About Nabby", explore: "Explore", upcoming: "Upcoming events", top: "Back to top",
   dataFrom: "Where the data comes from", credits: "Credits",
 };
@@ -48,6 +50,8 @@ const fr: Dict = {
   noGoogle: "Aucune note Google trouvée pour ce lieu.", dateTba: "Date à confirmer", nowThrough: "Jusqu’au",
   origIn: (l: string) => `Texte original en ${l === "fr" ? "français" : "anglais"}`,
   dealsTitle: "Nouveautés et offres", posted: "publié le",
+  nearbyTitle: "Bien-être, cafés et restos près de vous", kinds: { wellness: "Bien-être", cafe: "Cafés", restaurant: "Restaurants" },
+  nothingNearby: "Rien trouvé à proximité.", openNow: "Ouvert", closedNow: "Fermé", googleMaps: "Lieux de Google Maps, affichés en direct et non conservés.",
   aboutTitle: "À propos de Nabby", explore: "Explorer", upcoming: "Événements à venir", top: "Haut de page",
   dataFrom: "Sources des données", credits: "Crédits",
 };

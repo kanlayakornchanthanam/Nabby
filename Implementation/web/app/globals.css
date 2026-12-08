@@ -184,3 +184,17 @@ button { cursor: pointer; }
 .deal-body p { margin: 0; font-size: .86rem; color: #5b5780; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .deal-body small { color: #7c78a0; }
 .deal:hover { box-shadow: 0 6px 20px rgba(30, 20, 100, .18); }
+
+/* nearby places */
+.nearby { margin: 4px 0 22px; padding: 16px 18px; background: #fff; border-radius: 14px; box-shadow: 0 2px 10px rgba(30, 20, 100, .08); }
+.nearby h2 { font-size: 1.15rem; margin: 0 0 10px; color: #1b1550; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.chipbtn { border: 1px solid #c9c2f2; background: #fff; color: #4338ca; border-radius: 999px; padding: 6px 14px; font: inherit; font-weight: 600; cursor: pointer; }
+.chipbtn.on { background: #4338ca; color: #fff; border-color: #4338ca; }
+.nearlist { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.nearlist li { display: grid; gap: 2px; padding-bottom: 10px; border-bottom: 1px solid #eee9ff; }
+.nearlist a { color: #1b1550; text-decoration: none; }
+.nearlist a:hover { color: #4338ca; text-decoration: underline; }
+.nearlist .meta { color: #5b5780; font-size: .9rem; }
+.nearlist small { color: #7c78a0; }
+.attrib { margin: 10px 0 0; font-size: .78rem; color: #7c78a0; }

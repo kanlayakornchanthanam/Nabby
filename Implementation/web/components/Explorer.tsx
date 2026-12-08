@@ -11,6 +11,7 @@ import type { Item } from "@/lib/types";
 import DateRange, { type Range } from "./DateRange";
 import DealsStrip from "./DealsStrip";
 import EventCard from "./EventCard";
+import NearbyPlaces from "./NearbyPlaces";
 import { ChevronDown, GridIcon, ListIcon, Logo, PinIcon } from "./Icons";
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false });
@@ -233,6 +234,7 @@ export default function Explorer({ items: allItems, nowIso }: { items: Item[]; n
         {me && hiddenNoLocation > 0 && <div className="notice">{t.hidden(hiddenNoLocation)}</div>}
         {showMap && <MapView items={shown} />}
         <DealsStrip deals={deals} lang={lang} />
+        {me && <NearbyPlaces me={me} lang={lang} />}
 
         <p className="count">{matches.length} {matches.length === 1 ? t.event : t.events}{matches.length > shown.length ? ` · ${t.showing} ${shown.length}` : ""}</p>
         {shown.length === 0 ? (

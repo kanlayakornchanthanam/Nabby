@@ -46,7 +46,7 @@ export default async function Home() {
           <div>
             <h4>About Nabby</h4>
             <span>A Douglas College data analytics project. Free events first, then everything else.</span>
-            <span>Your location stays in your browser.</span>
+            <span>Your location stays in your browser. It is sent (rounded to about 1 km, not stored) only if you press a nearby-places button.</span>
           </div>
           <div>
             <h4>Credits</h4>
