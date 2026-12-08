@@ -1,19 +1,28 @@
 "use client";
 import dynamic from "next/dynamic";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { overlaps, vanKey } from "@/lib/calendar";
 import { distanceKm } from "@/lib/geo";
 import { parseUtc, sortTime } from "@/lib/time";
 import type { Item } from "@/lib/types";
+import DateRange, { type Range } from "./DateRange";
 import EventCard from "./EventCard";
+import { ChevronDown, GridIcon, ListIcon, Logo, PinIcon } from "./Icons";
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false });
+const PAGE = 10;
 
 export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: string }) {
   const now = useMemo(() => new Date(nowIso), [nowIso]);
+  const todayKey = useMemo(() => vanKey(now), [now]);
+
   const [freeOnly, setFreeOnly] = useState(false);
   const [category, setCategory] = useState("All");
   const [maxPrice, setMaxPrice] = useState(100);
-  const [count, setCount] = useState(10);
+  const [range, setRange] = useState<Range>({ from: null, to: null });
+  const [count, setCount] = useState(PAGE);
+  const [view, setView] = useState<"list" | "grid">("list");
+  const [showMap, setShowMap] = useState(false);
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
   const [radius, setRadius] = useState(25);
   const [locating, setLocating] = useState(false);
@@ -41,14 +50,22 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
 
   const away = (i: Item) => (me && i.lat != null && i.lng != null ? distanceKm(me.lat, me.lng, i.lat, i.lng) : null);
 
-  const { shown, hiddenNoLocation } = useMemo(() => {
+  const { matches, hiddenNoLocation } = useMemo(() => {
     let hidden = 0;
     const list = items.filter((i) => {
-      const last = parseUtc(i.date_end) ?? parseUtc(i.date_start);
+      const start = parseUtc(i.date_start);
+      const end = parseUtc(i.date_end);
+      const last = end ?? start;
       if (last && last < now) return false;
       if (freeOnly && !i.is_free) return false;
       if (category !== "All" && i.category !== category) return false;
       if (!i.is_free && i.price != null && i.price > maxPrice) return false;
+      if (range.from) {
+        if (!start) return false;
+        const s = vanKey(start);
+        const e = end ? vanKey(end) : s;
+        if (!overlaps(s, e, range.from, range.to ?? range.from)) return false;
+      }
       if (me) {
         const d = away(i);
         if (d === null) { hidden += 1; return false; }
@@ -61,49 +78,84 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       if (me) return (away(a) ?? 0) - (away(b) ?? 0);
       return sortTime(parseUtc(a.date_start), now) - sortTime(parseUtc(b.date_start), now);
     });
-    return { shown: list.slice(0, count), hiddenNoLocation: hidden };
+    return { matches: list, hiddenNoLocation: hidden };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, now, freeOnly, category, maxPrice, count, me, radius]);
+  }, [items, now, freeOnly, category, maxPrice, range, me, radius]);
+
+  useEffect(() => setCount(PAGE), [freeOnly, category, maxPrice, range, me, radius]);
+  const shown = matches.slice(0, count);
 
   return (
     <>
-      <div className="filters">
-        <label className="check"><input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} /> Free only</label>
-        <label>Category
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            {categories.map((c) => <option key={c}>{c}</option>)}
-          </select>
-        </label>
-        <label>Max price ($)
-          <input type="number" min={0} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value) || 0)} />
-        </label>
-        <label>Events to show
-          <select value={count} onChange={(e) => setCount(Number(e.target.value))}>
-            {[10, 20, 50].map((n) => <option key={n} value={n}>{n}</option>)}
-          </select>
-        </label>
-        <div className="nearme">
+      <header className="hero">
+        <div className="hero-inner">
+          <nav className="topnav">
+            <a className="brand" href="#top"><Logo /> Nabby</a>
+            <div className="navlinks">
+              <button onClick={() => { setFreeOnly(true); document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }); }}>Free events</button>
+              <button onClick={findMe}>Near me</button>
+              <a href="#about">About</a>
+            </div>
+          </nav>
+          <p className="crumb">Metro Vancouver · free events first</p>
+          <h1>
+            <span>Looking for a</span>
+            <label className="chip">
+              <strong>{category === "All" ? "Any" : category}</strong> <ChevronDown />
+              <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
+                {categories.map((c) => <option key={c} value={c}>{c === "All" ? "Any category" : c}</option>)}
+              </select>
+            </label>
+            <span>event in <em>Metro Vancouver</em></span>
+          </h1>
+        </div>
+      </header>
+
+      <main className="wrap" id="results">
+        <div className="toolbar">
+          <label className="toggle">
+            <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} />
+            <span>Free only</span>
+          </label>
+          <DateRange value={range} onChange={setRange} todayKey={todayKey} />
+          <label className="field">Max price
+            <input type="number" min={0} value={maxPrice} onChange={(e) => setMaxPrice(Number(e.target.value) || 0)} />
+          </label>
           {me ? (
-            <>
-              <label>Within
+            <div className="field-row">
+              <label className="field">Within
                 <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
                   {[5, 10, 25, 50].map((n) => <option key={n} value={n}>{n} km</option>)}
                 </select>
               </label>
-              <button className="btn" onClick={() => setMe(null)}>Show everywhere</button>
-            </>
+              <button className="link-btn" onClick={() => setMe(null)}>Show everywhere</button>
+            </div>
           ) : (
-            <button className="btn" onClick={findMe} disabled={locating}>{locating ? "Locating…" : "📍 Near me"}</button>
+            <button className="ghost" onClick={findMe} disabled={locating}><PinIcon /> {locating ? "Locating…" : "Near me"}</button>
           )}
+          <div className="view-tools">
+            <button className={`link-btn ${showMap ? "on" : ""}`} onClick={() => setShowMap((s) => !s)}>{showMap ? "Hide map" : "View in map"}</button>
+            <button className={`icon-btn ${view === "grid" ? "on" : ""}`} onClick={() => setView("grid")} aria-label="Grid view"><GridIcon /></button>
+            <button className={`icon-btn ${view === "list" ? "on" : ""}`} onClick={() => setView("list")} aria-label="List view"><ListIcon /></button>
+          </div>
         </div>
-      </div>
-      {locError && <div className="empty err">{locError}</div>}
-      {me && hiddenNoLocation > 0 && (
-        <div className="meta" style={{ marginBottom: 12 }}>{hiddenNoLocation} events have no map location and are hidden while Near me is on.</div>
-      )}
-      <MapView items={shown} />
-      {shown.length === 0 ? <div className="empty">No events match. Try loosening the filters.</div>
-        : shown.map((i) => <EventCard key={i.id} item={i} now={now} distanceKm={away(i)} />)}
+
+        {locError && <div className="notice err">{locError}</div>}
+        {me && hiddenNoLocation > 0 && <div className="notice">{hiddenNoLocation} events have no map location and are hidden while Near me is on.</div>}
+        {showMap && <MapView items={shown} />}
+
+        <p className="count">{matches.length} {matches.length === 1 ? "event" : "events"}{matches.length > shown.length ? ` · showing ${shown.length}` : ""}</p>
+        {shown.length === 0 ? (
+          <div className="empty">No events match. Try other dates or loosen the filters.</div>
+        ) : (
+          <div className={view === "grid" ? "cards grid" : "cards"}>
+            {shown.map((i) => <EventCard key={i.id} item={i} now={now} distanceKm={away(i)} />)}
+          </div>
+        )}
+        {matches.length > shown.length && (
+          <div className="more"><button className="ghost" onClick={() => setCount((c) => c + PAGE)}>Show 10 more</button></div>
+        )}
+      </main>
     </>
   );
 }

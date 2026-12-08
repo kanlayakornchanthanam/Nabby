@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { cachedBuzz } from "@/lib/buzz";
-import { formatWhen, parseUtc } from "@/lib/time";
+import { formatWhen, parseUtc, sortTime } from "@/lib/time";
 import type { Buzz, Item, PlaceRating } from "@/lib/types";
 
 async function post<T>(path: string, id: string): Promise<T> {
@@ -10,6 +10,10 @@ async function post<T>(path: string, id: string): Promise<T> {
   if (!res.ok) throw new Error(data.error || "Request failed.");
   return data as T;
 }
+
+const TZ = "America/Vancouver";
+const monthFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, month: "short" });
+const dayFmt = new Intl.DateTimeFormat("en-CA", { timeZone: TZ, day: "2-digit" });
 
 export default function EventCard({ item, now, distanceKm }: { item: Item; now: Date; distanceKm?: number | null }) {
   const [buzz, setBuzz] = useState<Buzz | null>(() => cachedBuzz(item, now));
@@ -20,8 +24,12 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
 
   const start = parseUtc(item.date_start);
   const end = parseUtc(item.date_end);
+  const ongoing = !!start && start < now && !!end;
+  // Big date: the day it starts, or for events already running, the day they end
+  const bigDate = ongoing && end ? end : start ? new Date(sortTime(start, now)) : null;
   const hasPrice = item.price != null;
   const price = item.is_free ? "Free" : hasPrice ? `${item.price_source_url ? "From " : ""}$${item.price!.toFixed(2)}` : "Price not listed";
+  const place1 = (item.venue ?? "").split(",").slice(0, 2).join(",");
 
   async function showRating() {
     setLoading(true);
@@ -42,24 +50,38 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
 
   return (
     <article className="card">
-      {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <div className="noimg" />}
-      <div>
-        <h3>{item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a> : item.title}</h3>
-        <div className="meta">
-          {formatWhen(start, end, now)}{item.venue ? ` · ${item.venue}` : ""}
-          {distanceKm != null && ` · ${distanceKm < 10 ? distanceKm.toFixed(1) : Math.round(distanceKm)} km away`}
-        </div>
-        <div className={`price ${item.is_free ? "free" : ""}`}>
-          {price}
-          {item.price_source_url && (
-            <> <a className="src" href={item.price_source_url} target="_blank" rel="noopener noreferrer" title={item.price_quote ?? undefined}>source</a></>
+      <div className="card-img">
+        {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <div className="noimg" />}
+        {item.is_free && <span className="badge">Free</span>}
+      </div>
+      <div className="card-body">
+        <div className="card-top">
+          <div>
+            <h3>{item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a> : item.title}</h3>
+            <div className="where">{place1 ? `in ${place1}` : "Location to be announced"}</div>
+          </div>
+          {bigDate && (
+            <div className="bigdate" aria-label={formatWhen(start, end, now)}>
+              <span>{ongoing ? "Until" : monthFmt.format(bigDate)}</span>
+              <strong>{dayFmt.format(bigDate)}</strong>
+              {ongoing && <span className="mon">{monthFmt.format(bigDate)}</span>}
+            </div>
           )}
         </div>
-        {!done && (
-          <button className="btn" onClick={showRating} disabled={loading}>
-            {loading ? "Checking…" : "⭐ Show rating"}
-          </button>
-        )}
+        <div className="when">{formatWhen(start, end, now)}</div>
+        <div className="facts">
+          <span className={item.is_free ? "free" : ""}>
+            {price}
+            {item.price_source_url && (
+              <> <a className="src" href={item.price_source_url} target="_blank" rel="noopener noreferrer" title={item.price_quote ?? undefined}>source</a></>
+            )}
+          </span>
+          {item.category && <><i /><span>{item.category}</span></>}
+          {distanceKm != null && <><i /><span>{distanceKm < 10 ? distanceKm.toFixed(1) : Math.round(distanceKm)} km away</span></>}
+          {!done && (
+            <button className="link-btn" onClick={showRating} disabled={loading}>{loading ? "Checking…" : "⭐ Show rating"}</button>
+          )}
+        </div>
         {errors.map((e) => <div key={e} className="buzz err">{e}</div>)}
         {buzz && (
           <div className="buzz">
@@ -76,7 +98,7 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
           <div className="buzz">
             {place.found
               ? <><strong>Google: ★ {place.rating!.toFixed(1)}</strong> ({place.count!.toLocaleString("en-CA")} reviews of {place.name}) · <a href={place.url} target="_blank" rel="noopener noreferrer">Google Maps</a></>
-              : <span className="meta">No Google rating found for this venue.</span>}
+              : <span className="muted">No Google rating found for this venue.</span>}
           </div>
         )}
       </div>

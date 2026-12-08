@@ -22,14 +22,35 @@ export default async function Home() {
   }
 
   return (
-    <main className="wrap">
-      <h1>Nabby</h1>
-      <p className="tag">Events near you in Metro Vancouver. Free ones first.</p>
-      {problem ? <div className="empty">{problem}</div> : <Explorer items={items} nowIso={now.toISOString()} />}
-      <footer>
-        Events from <a href="https://604now.com">604 Now</a> and Ticketmaster. Ratings are summarised from public
-        posts on r/vancouver using VADER sentiment. Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors.
+    <div id="top">
+      {problem ? <main className="wrap"><div className="empty">{problem}</div></main> : <Explorer items={items} nowIso={now.toISOString()} />}
+      <footer className="site-footer" id="about">
+        <div className="foot-grid">
+          <div>
+            <h4>Explore</h4>
+            <a href="#results">Upcoming events</a>
+            <a href="#top">Back to top</a>
+          </div>
+          <div>
+            <h4>Where the data comes from</h4>
+            <a href="https://604now.com" target="_blank" rel="noopener noreferrer">604 Now events calendar</a>
+            <span>Ticketmaster (when available)</span>
+            <span>Public posts on r/vancouver</span>
+            <span>Google Maps venue ratings</span>
+          </div>
+          <div>
+            <h4>About Nabby</h4>
+            <span>A Douglas College data analytics project. Free events first, then everything else.</span>
+            <span>Your location stays in your browser.</span>
+          </div>
+          <div>
+            <h4>Credits</h4>
+            <span>Map © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a> contributors</span>
+            <span>Sentiment: VADER</span>
+          </div>
+        </div>
+        <p className="legal">© 2026 Nabby · Event details belong to their organizers; follow the links for the official page.</p>
       </footer>
-    </main>
+    </div>
   );
 }
