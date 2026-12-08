@@ -34,7 +34,6 @@ export default async function Home() {
           <div>
             <h4>Where the data comes from</h4>
             <a href="https://604now.com" target="_blank" rel="noopener noreferrer">604 Now events calendar</a>
-            <span>Ticketmaster (when available)</span>
             <span>Public posts on r/vancouver</span>
             <span>Google Maps venue ratings</span>
           </div>

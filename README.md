@@ -14,7 +14,6 @@ Free and discounted local offerings — pop-up events, food giveaways, deals, ma
 - Shows community sentiment on demand: a "Show rating" button on each event searches Reddit once, scores the posts with VADER, and caches the result
 
 ## Data sources
-- Ticketmaster Discovery API (ticketed events, prices, images)
 - 604 Now events calendar (public iCal feed; credit and link back to 604now.com)
 - Reddit (via official API) for on-demand community sentiment
 - RedFlagDeals Freebies forum (planned)
@@ -23,7 +22,7 @@ Free and discounted local offerings — pop-up events, food giveaways, deals, ma
 ## Tech stack
 - Language	Python 3.11
 - Scraping	requests, BeautifulSoup, Playwright
-- APIs	Ticketmaster, Reddit (PRAW), Apify
+- APIs	Reddit (PRAW), Google Places, Anthropic
 - Storage	Supabase (Postgres + pgvector)
 - NLP	spaCy, sentence-transformers, scikit-learn, dateparser
 - Agent	Claude API, LangGraph
