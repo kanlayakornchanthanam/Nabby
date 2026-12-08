@@ -1,5 +1,12 @@
 import os
+
 from supabase import create_client
+
+try:  # read Implementation/.env so keys never have to be typed in the terminal
+    from dotenv import load_dotenv
+    load_dotenv()
+except ImportError:
+    pass
 
 def get_client():
     url = os.environ["SUPABASE_URL"]
