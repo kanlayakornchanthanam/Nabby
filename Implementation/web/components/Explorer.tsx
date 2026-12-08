@@ -3,7 +3,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { dayKey, overlaps, vanKey } from "@/lib/calendar";
 import { GROUPS, groupLabel, groupOf } from "@/lib/categories";
-import { cityOf, inMetro, isMetroQuery, matchesPlace, METRO_NAME } from "@/lib/city";
+import { BC_NAME, cityOf, inMetro, isBcQuery, isMetroQuery, matchesPlace, METRO_NAME } from "@/lib/city";
 import { distanceKm } from "@/lib/geo";
 import { LOCALE, STRINGS, type Lang } from "@/lib/i18n";
 import { DEFAULT_TZ, parseUtc, sortTime, tzOf } from "@/lib/time";
@@ -22,7 +22,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
   const [freeOnly, setFreeOnly] = useState(false);
   const [category, setCategory] = useState("All");
   const [maxPriceText, setMaxPriceText] = useState(""); // empty = no limit
-  const [place, setPlace] = useState(METRO_NAME);
+  const [place, setPlace] = useState(BC_NAME); // all of BC, with Metro Vancouver listed first
   const [lang, setLang] = useState<Lang>("en");
   const t = STRINGS[lang];
 
@@ -70,7 +70,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
   const catName = (id: string) => (id === "All" ? t.anyCategory : groupLabel(id, lang, t.other));
 
   const cities = useMemo(
-    () => [METRO_NAME, ...[...new Set(items.map((i) => cityOf(i.venue)).filter((c): c is string => !!c))].sort()],
+    () => [BC_NAME, METRO_NAME, ...[...new Set(items.map((i) => cityOf(i.venue)).filter((c): c is string => !!c))].sort()],
     [items],
   );
 
@@ -88,7 +88,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       if (category !== "All" && groupOf(i.category) !== category) return false;
       if (!i.is_free && i.price != null && i.price > maxPrice) return false;
       // With Near me on, distance replaces the city filter
-      if (!me && !matchesPlace(i.venue, place) && !(isMetroQuery(place) && tzOf(i) === DEFAULT_TZ && !cityOf(i.venue))) return false;
+      if (!me && !matchesPlace(i.venue, place) && !((isMetroQuery(place) || isBcQuery(place)) && tzOf(i) === DEFAULT_TZ && !cityOf(i.venue))) return false;
       if (range.from) {
         if (!start) return false;
         const tz = tzOf(i);
@@ -110,6 +110,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       return true;
     });
     list.sort((a, b) => {
+      if (!me && inMetro(a.venue) !== inMetro(b.venue)) return inMetro(a.venue) ? -1 : 1; // nearest region first
       if (!!a.is_free !== !!b.is_free) return a.is_free ? -1 : 1;
       if (me) return (away(a) ?? Infinity) - (away(b) ?? Infinity);
       return sortTime(parseUtc(a.date_start), now) - sortTime(parseUtc(b.date_start), now);

@@ -23,6 +23,7 @@ export function matchesPlace(venue: string | null, typed: string): boolean {
   const q = plain(typed.trim());
   if (!q) return true;
   if (isMetroQuery(typed)) return inMetro(venue);
+  if (isBcQuery(typed)) return inBc(venue);
   return plain(cityOf(venue) ?? "").includes(q) || plain(venue ?? "").includes(q); // "montreal" finds "Montréal"
 }
 
@@ -37,3 +38,9 @@ const METRO = new Set([
 export const METRO_NAME = "Metro Vancouver";
 export const isMetroQuery = (typed: string) => /^(metro|greater|grand)\s+vancouver$/.test(plain(typed.trim()));
 export const inMetro = (venue: string | null) => METRO.has(plain(cityOf(venue) ?? ""));
+
+export const BC_NAME = "British Columbia";
+export const isBcQuery = (typed: string) => /^(bc|b\.c\.|british columbia|colombie.britannique)$/.test(plain(typed.trim()));
+// the venue text names BC as its province, or its city is in Metro Vancouver
+export const inBc = (venue: string | null) =>
+  cleanVenue(venue).split(", ").some((p) => /^(bc|b\.c\.|british columbia)$/i.test(p)) || inMetro(venue);

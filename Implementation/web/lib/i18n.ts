@@ -3,7 +3,7 @@ export const LOCALE: Record<Lang, string> = { en: "en-CA", fr: "fr-CA" };
 
 const en = {
   freeEvents: "Free events", nearMe: "Near me", about: "About",
-  crumb: "Metro Vancouver · Montréal · free events first",
+  crumb: "British Columbia · Montréal · Metro Vancouver and free events first",
   lookingFor: "Looking for a", any: "All", anyCategory: "All categories", other: "Other", eventIn: "event in",
   anyCity: "any city", clearCity: "Clear city", freeOnly: "Free only", maxPrice: "Max price", noLimit: "No limit",
   within: "Within", showEverywhere: "Show everywhere", locating: "Locating…",
@@ -27,7 +27,7 @@ type Dict = typeof en;
 
 const fr: Dict = {
   freeEvents: "Événements gratuits", nearMe: "Près de moi", about: "À propos",
-  crumb: "Grand Vancouver · Montréal · gratuit d’abord",
+  crumb: "Colombie-Britannique · Montréal · Grand Vancouver et gratuit d’abord",
   lookingFor: "Je cherche des", any: "Tous", anyCategory: "Toutes catégories", other: "Autres", eventIn: "événement à",
   anyCity: "toute ville", clearCity: "Effacer la ville", freeOnly: "Gratuit seulement", maxPrice: "Prix max", noLimit: "Sans limite",
   within: "Dans un rayon de", showEverywhere: "Tout afficher", locating: "Localisation…",
