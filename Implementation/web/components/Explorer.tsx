@@ -23,6 +23,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
   const [category, setCategory] = useState("All");
   const [maxPriceText, setMaxPriceText] = useState(""); // empty = no limit
   const [place, setPlace] = useState(BC_NAME); // all of BC, with Metro Vancouver listed first
+  const [cityOpen, setCityOpen] = useState(false);
   const [lang, setLang] = useState<Lang>("en");
   const t = STRINGS[lang];
 
@@ -73,6 +74,14 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
     () => [BC_NAME, METRO_NAME, ...[...new Set(items.map((i) => cityOf(i.venue)).filter((c): c is string => !!c))].sort()],
     [items],
   );
+
+  // Suggestions follow what is typed; a complete name shows the full list so it is easy to switch
+  const suggestions = useMemo(() => {
+    const q = place.trim().normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    const plainName = (c: string) => c.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    if (!q || cities.some((c) => plainName(c) === q)) return cities.slice(0, 12);
+    return cities.filter((c) => plainName(c).includes(q)).slice(0, 12);
+  }, [place, cities]);
 
   const away = (i: Item) => (me && i.lat != null && i.lng != null ? distanceKm(me.lat, me.lng, i.lat, i.lng) : null);
 
@@ -149,9 +158,18 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
             </label>
             <span>{t.eventIn}</span>
             <span className="cityfield">
-              <input list="cities" value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t.anyCity} aria-label="City" autoComplete="off" enterKeyHint="search" />
-              <datalist id="cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
-              {place && <button type="button" onClick={() => setPlace("")} aria-label={t.clearCity}>×</button>}
+              <input value={place} onChange={(e) => { setPlace(e.target.value); setCityOpen(true); }}
+                onFocus={(e) => { e.target.select(); setCityOpen(true); }} onBlur={() => setTimeout(() => setCityOpen(false), 120)}
+                placeholder={t.anyCity} aria-label="City" autoComplete="off" enterKeyHint="search" />
+              {place && <button type="button" onClick={() => { setPlace(""); setCityOpen(true); }} aria-label={t.clearCity}>×</button>}
+              {cityOpen && suggestions.length > 0 && (
+                <ul className="suggest" role="listbox">
+                  {suggestions.map((c) => (
+                    <li key={c}><button type="button" role="option" aria-selected={c === place} onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => { setPlace(c); setCityOpen(false); }}>{c}</button></li>
+                  ))}
+                </ul>
+              )}
             </span>
           </h1>
         </div>

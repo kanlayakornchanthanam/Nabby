@@ -1,6 +1,6 @@
 // Pulls the city out of a venue address such as
 // "Burnaby Village Museum, 6501 Deer Lake Ave, Burnaby, BC, V5G 3T6, Canada".
-const PROVINCE = /^(bc|b\.c\.|british columbia|qc|québec|quebec)$/i;
+const PROVINCE = /^((bc|b\.c\.|british columbia|qc|québec|quebec)|(bc|b\.c\.)\s+[a-z]\d[a-z].*)$/i; // also "BC V6B 6G1"
 const plain = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 const BLANK = /^(nan|none|null|n\/a|undefined)$/i;
@@ -37,10 +37,17 @@ const METRO = new Set([
 
 export const METRO_NAME = "Metro Vancouver";
 export const isMetroQuery = (typed: string) => /^(metro|greater|grand)\s+vancouver$/.test(plain(typed.trim()));
-export const inMetro = (venue: string | null) => METRO.has(plain(cityOf(venue) ?? ""));
+const METRO_RE = new RegExp(`\\b(${[...METRO].sort((a, b) => b.length - a.length).join("|")})\\b`);
+const QUEBEC_RE = /\b(qc|quebec)\b/;
+// Venue text is free-form, so look for a Metro Vancouver place name anywhere in it
+export const inMetro = (venue: string | null) => {
+  const text = plain(cleanVenue(venue));
+  if (!text || QUEBEC_RE.test(text)) return false;
+  return METRO.has(plain(cityOf(venue) ?? "")) || METRO_RE.test(text);
+};
 
 export const BC_NAME = "British Columbia";
 export const isBcQuery = (typed: string) => /^(bc|b\.c\.|british columbia|colombie.britannique)$/.test(plain(typed.trim()));
 // the venue text names BC as its province, or its city is in Metro Vancouver
 export const inBc = (venue: string | null) =>
-  cleanVenue(venue).split(", ").some((p) => /^(bc|b\.c\.|british columbia)$/i.test(p)) || inMetro(venue);
+  /\b(bc|b\.c\.|british columbia)\b/.test(plain(cleanVenue(venue))) || inMetro(venue);

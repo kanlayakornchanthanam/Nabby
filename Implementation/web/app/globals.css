@@ -165,3 +165,10 @@ button { cursor: pointer; }
 .langsw button { background: transparent; color: inherit; border: 0; padding: 4px 10px; font-weight: 600; font-size: .8rem; cursor: pointer; }
 .langsw button.on { background: #fff; color: #4338ca; }
 .desc .orig { font-style: normal; font-weight: 600; font-size: .8em; color: #6d5bd0; white-space: nowrap; }
+
+/* city suggestions while typing */
+.cityfield { position: relative; }
+.suggest { position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; min-width: 260px; max-height: 280px; overflow: auto; margin: 0; padding: 6px; list-style: none; background: #fff; color: #1b1550; border-radius: 12px; box-shadow: 0 12px 32px rgba(20,10,80,.3); font-size: 1rem; line-height: 1.3; }
+.suggest button { display: block; width: 100%; text-align: left; background: transparent; border: 0; border-radius: 8px; padding: 9px 12px; font: inherit; color: inherit; cursor: pointer; }
+.suggest button:hover, .suggest button[aria-selected="true"] { background: #efeafe; color: #4338ca; }
+.cityfield .suggest button { position: static; opacity: 1; color: inherit; font-size: 1rem; line-height: 1.3; }
