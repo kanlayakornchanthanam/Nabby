@@ -164,3 +164,4 @@ button { cursor: pointer; }
 .langsw { display: inline-flex; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; overflow: hidden; margin-left: 4px; }
 .langsw button { background: transparent; color: inherit; border: 0; padding: 4px 10px; font-weight: 600; font-size: .8rem; cursor: pointer; }
 .langsw button.on { background: #fff; color: #4338ca; }
+.desc .orig { font-style: normal; font-weight: 600; font-size: .8em; color: #6d5bd0; white-space: nowrap; }

@@ -20,6 +20,7 @@ const en = {
   until: "Until", away: "km away", showRating: "⭐ Show rating", checking: "Checking…",
   reddit: "Reddit", mention: "mention", mentions: "mentions", onReddit: "on Reddit", google: "Google", reviewsOf: "reviews of",
   noGoogle: "No Google rating found for this venue.", dateTba: "Date TBA", nowThrough: "Now through",
+  origIn: (l: string) => `Original text in ${l === "fr" ? "French" : "English"}`,
   aboutTitle: "About Nabby", explore: "Explore", upcoming: "Upcoming events", top: "Back to top",
   dataFrom: "Where the data comes from", credits: "Credits",
 };
@@ -44,6 +45,7 @@ const fr: Dict = {
   until: "Jusqu’au", away: "km", showRating: "⭐ Voir la note", checking: "Vérification…",
   reddit: "Reddit", mention: "mention", mentions: "mentions", onReddit: "sur Reddit", google: "Google", reviewsOf: "avis pour",
   noGoogle: "Aucune note Google trouvée pour ce lieu.", dateTba: "Date à confirmer", nowThrough: "Jusqu’au",
+  origIn: (l: string) => `Texte original en ${l === "fr" ? "français" : "anglais"}`,
   aboutTitle: "À propos de Nabby", explore: "Explorer", upcoming: "Événements à venir", top: "Haut de page",
   dataFrom: "Sources des données", credits: "Crédits",
 };

@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { cachedBuzz } from "@/lib/buzz";
+import { detectLang } from "@/lib/lang";
 import { groupLabel, groupOf } from "@/lib/categories";
 import { cleanVenue } from "@/lib/city";
 import { LOCALE, STRINGS, type Lang } from "@/lib/i18n";
@@ -73,7 +74,10 @@ export default function EventCard({ item, now, distanceKm, lang = "en" }: { item
           )}
         </div>
         <div className="when">{when(start, end)}</div>
-        {item.description && <p className="desc">{item.description}</p>}
+        {item.description && (() => {
+          const dl = detectLang(item.description);
+          return <p className="desc">{dl !== lang && <em className="orig">{t.origIn(dl)} · </em>}{item.description}</p>;
+        })()}
         <div className="facts">
           <span className={item.is_free ? "free" : ""}>
             {price}
