@@ -5,6 +5,9 @@ import requests
 from backend.collectors.ical_604now import fetch_604now_events
 from backend.collectors.ticketmaster import fetch_ticketmaster_events
 from backend.db_client import get_client, upsert_item
+from backend.geocode import geocode
+
+MAX_GEOCODE_PER_RUN = 40  # keeps a run polite to Nominatim (about 1 request per second)
 
 
 def describe_error(ex):
@@ -34,10 +37,61 @@ def collect_all():
     return items
 
 
+def stored_coordinates(client):
+    """url -> (lat, lng) for rows already located, so nothing is geocoded twice."""
+    rows = client.table("items").select("url,lat,lng").execute().data or []
+    return {
+        r["url"]: (r["lat"], r["lng"])
+        for r in rows
+        if r.get("url") and r.get("lat") is not None and r.get("lng") is not None
+    }
+
+
+def attach_coordinates(client, items, lookup=geocode, limit=MAX_GEOCODE_PER_RUN):
+    """Fill lat/lng for items that have a venue address but no coordinates.
+
+    Order of preference: coordinates from the source, coordinates already stored
+    for the same url, then a new geocoding lookup (once per distinct address).
+    Items that stay unlocated have lat/lng removed so the upsert never wipes
+    coordinates that are already saved.
+    """
+    known = stored_coordinates(client)
+    by_address = {}
+    lookups = located = missing = 0
+
+    for item in items:
+        if item.get("lat") is not None and item.get("lng") is not None:
+            continue
+        point = known.get(item.get("url"))
+        address = item.get("venue")
+        if point is None and address:
+            if address in by_address:
+                point = by_address[address]
+            elif lookups < limit:
+                lookups += 1
+                try:
+                    point = lookup(address)
+                except Exception as ex:
+                    print(f"[geocode] lookup failed: {describe_error(ex)}")
+                    point = None
+                by_address[address] = point
+        if point:
+            item["lat"], item["lng"] = point
+            located += 1
+        else:
+            item.pop("lat", None)
+            item.pop("lng", None)
+            missing += 1
+
+    print(f"[geocode] located {located}, not located {missing}, new lookups {lookups}")
+    return items
+
+
 def main():
     client = get_client()
+    items = attach_coordinates(client, collect_all())
     saved = 0
-    for item in collect_all():
+    for item in items:
         try:
             upsert_item(client, item)
             saved += 1

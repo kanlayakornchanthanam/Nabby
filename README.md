@@ -35,3 +35,14 @@ Free and discounted local offerings — pop-up events, food giveaways, deals, ma
 ### Author
 Kandy Chanthanam
 Post-Baccalaureate Diploma in Data Analytics, Douglas College
+
+
+## Hosting the website on Vercel
+
+The public site lives in `Implementation/web` (Next.js). Streamlit in `Implementation/frontend` is the local demo.
+
+1. Run `002_unique_url.sql`, then (after switching your local `.env` `SUPABASE_KEY` to the **service_role** key) `003_enable_rls.sql` in the Supabase SQL editor.
+2. Run the collectors locally: `python -m backend.run_collectors`.
+3. On vercel.com: **Add New > Project**, import this GitHub repo, set **Root Directory** to `Implementation/web`, framework **Next.js**.
+4. Under **Environment Variables**, enter (see `Implementation/web/.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT`. Never put the service role key in a `NEXT_PUBLIC_` variable.
+5. Deploy. Without Reddit keys the site still works; "Show rating" explains ratings are not set up yet.
