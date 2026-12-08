@@ -9,13 +9,16 @@ import { LOCALE, STRINGS, type Lang } from "@/lib/i18n";
 import { DEFAULT_TZ, parseUtc, sortTime, tzOf } from "@/lib/time";
 import type { Item } from "@/lib/types";
 import DateRange, { type Range } from "./DateRange";
+import DealsStrip from "./DealsStrip";
 import EventCard from "./EventCard";
 import { ChevronDown, GridIcon, ListIcon, Logo, PinIcon } from "./Icons";
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false });
 const PAGE = 10;
 
-export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: string }) {
+export default function Explorer({ items: allItems, nowIso }: { items: Item[]; nowIso: string }) {
+  // restaurant openings and deals come from a news feed and get their own strip
+  const items = useMemo(() => allItems.filter((i) => i.type !== "deal"), [allItems]);
   const now = useMemo(() => new Date(nowIso), [nowIso]);
   const todayKey = useMemo(() => vanKey(now), [now]);
 
@@ -65,9 +68,15 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
 
   // a handful of groups instead of every raw category
   const categories = useMemo(() => {
-    const present = new Set(items.map((i) => groupOf(i.category)));
-    return ["All", ...GROUPS.map((g) => g.id).filter((id) => present.has(id)), ...(present.has("other") ? ["other"] : [])];
+    const hasOther = items.some((i) => groupOf(i.category) === "other");
+    return ["All", ...GROUPS.map((g) => g.id), ...(hasOther ? ["other"] : [])];
   }, [items]);
+  const deals = useMemo(() => {
+    const placeText = place.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    if (/montr|quebec/.test(placeText) || (category !== "All" && category !== "food")) return [];
+    return allItems.filter((i) => i.type === "deal" && i.url && (parseUtc(i.date_end)?.getTime() ?? 0) >= now.getTime())
+      .sort((a, b) => (parseUtc(b.date_start)?.getTime() ?? 0) - (parseUtc(a.date_start)?.getTime() ?? 0)).slice(0, 8);
+  }, [allItems, place, category, now]);
   const catName = (id: string) => (id === "All" ? t.anyCategory : groupLabel(id, lang, t.other));
 
   const cities = useMemo(
@@ -223,6 +232,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
         {locError && <div className="notice err">{locError}</div>}
         {me && hiddenNoLocation > 0 && <div className="notice">{t.hidden(hiddenNoLocation)}</div>}
         {showMap && <MapView items={shown} />}
+        <DealsStrip deals={deals} lang={lang} />
 
         <p className="count">{matches.length} {matches.length === 1 ? t.event : t.events}{matches.length > shown.length ? ` · ${t.showing} ${shown.length}` : ""}</p>
         {shown.length === 0 ? (

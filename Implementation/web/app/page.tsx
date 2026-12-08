@@ -38,6 +38,7 @@ export default async function Home() {
             <a href="https://604now.com" target="_blank" rel="noopener noreferrer">604 Now events calendar</a>
             <a href="https://www.coquitlam.ca/Calendar.aspx" target="_blank" rel="noopener noreferrer">City of Coquitlam events calendar</a>
             <a href="https://donnees.montreal.ca/dataset/evenements-publics" target="_blank" rel="noopener noreferrer">City of Montréal open data (CC BY 4.0)</a>
+            <a href="https://www.vanmag.com" target="_blank" rel="noopener noreferrer">Vancouver Magazine (new openings and deals)</a>
             <span>Public posts on r/vancouver and r/montreal</span>
             <span>Google Maps venue ratings</span>
           </div>

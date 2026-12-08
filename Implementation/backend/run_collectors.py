@@ -3,6 +3,7 @@ import requests
 from backend.collectors.civicplus_ical import fetch_coquitlam_events
 from backend.collectors.ical_604now import fetch_604now_events
 from backend.collectors.montreal import fetch_montreal_events
+from backend.collectors.rss_food import fetch_food_news
 from backend.db_client import get_client, upsert_item
 from backend.geocode import geocode
 
@@ -19,7 +20,7 @@ def describe_error(ex):
 def collect_all():
     """Run every source; one broken source never stops the others."""
     sources = [("604now", fetch_604now_events), ("montreal", fetch_montreal_events),
-               ("coquitlam", fetch_coquitlam_events)]
+               ("coquitlam", fetch_coquitlam_events), ("food-news", fetch_food_news)]
 
     items = []
     for name, fetch in sources:
