@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { cachedBuzz } from "@/lib/buzz";
+import { groupLabel, groupOf } from "@/lib/categories";
 import { cleanVenue } from "@/lib/city";
 import { LOCALE, STRINGS, type Lang } from "@/lib/i18n";
 import { formatWhen, monthDay, parseUtc, sortTime, tzOf } from "@/lib/time";
@@ -80,7 +81,7 @@ export default function EventCard({ item, now, distanceKm, lang = "en" }: { item
               <> <a className="src" href={item.price_source_url} target="_blank" rel="noopener noreferrer" title={item.price_quote ?? undefined}>{t.source}</a></>
             )}
           </span>
-          {item.category && <><i /><span>{item.category}</span></>}
+          {item.category && <><i /><span>{groupLabel(groupOf(item.category), lang, t.other)}</span></>}
           {distanceKm != null && <><i /><span>{distanceKm < 10 ? distanceKm.toFixed(1) : Math.round(distanceKm)} {t.away}</span></>}
           {!done && (
             <button className="link-btn" onClick={showRating} disabled={loading}>{loading ? t.checking : t.showRating}</button>

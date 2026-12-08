@@ -2,6 +2,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { dayKey, overlaps, vanKey } from "@/lib/calendar";
+import { GROUPS, groupLabel, groupOf } from "@/lib/categories";
 import { cityOf, inMetro, isMetroQuery, matchesPlace, METRO_NAME } from "@/lib/city";
 import { distanceKm } from "@/lib/geo";
 import { LOCALE, STRINGS, type Lang } from "@/lib/i18n";
@@ -61,10 +62,12 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
     );
   }
 
-  const categories = useMemo(
-    () => ["All", ...[...new Set(items.map((i) => i.category).filter((c): c is string => !!c))].sort()],
-    [items],
-  );
+  // a handful of groups instead of every raw category
+  const categories = useMemo(() => {
+    const present = new Set(items.map((i) => groupOf(i.category)));
+    return ["All", ...GROUPS.map((g) => g.id).filter((id) => present.has(id)), ...(present.has("other") ? ["other"] : [])];
+  }, [items]);
+  const catName = (id: string) => (id === "All" ? t.anyCategory : groupLabel(id, lang, t.other));
 
   const cities = useMemo(
     () => [METRO_NAME, ...[...new Set(items.map((i) => cityOf(i.venue)).filter((c): c is string => !!c))].sort()],
@@ -82,7 +85,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       const last = end ?? start;
       if (last && last < now) return false;
       if (freeOnly && !i.is_free) return false;
-      if (category !== "All" && i.category !== category) return false;
+      if (category !== "All" && groupOf(i.category) !== category) return false;
       if (!i.is_free && i.price != null && i.price > maxPrice) return false;
       // With Near me on, distance replaces the city filter
       if (!me && !matchesPlace(i.venue, place) && !(isMetroQuery(place) && tzOf(i) === DEFAULT_TZ && !cityOf(i.venue))) return false;
@@ -138,9 +141,9 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
           <h1>
             <span>{t.lookingFor}</span>
             <label className="chip">
-              <strong>{category === "All" ? t.any : category}</strong> <ChevronDown />
+              <strong>{category === "All" ? t.any : catName(category)}</strong> <ChevronDown />
               <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
-                {categories.map((c) => <option key={c} value={c}>{c === "All" ? t.anyCategory : c}</option>)}
+                {categories.map((c) => <option key={c} value={c}>{catName(c)}</option>)}
               </select>
             </label>
             <span>{t.eventIn}</span>

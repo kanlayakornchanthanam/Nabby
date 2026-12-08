@@ -1,0 +1,35 @@
+name: Refresh events
+
+# Collects new events every morning (about 6 am Vancouver time), then adds pictures and prices.
+on:
+  schedule:
+    - cron: "0 14 * * *"
+  workflow_dispatch: {}   # lets you press "Run workflow" by hand
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: Implementation
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install supabase requests beautifulsoup4 icalendar anthropic python-dotenv
+      - name: Collect events
+        run: python -m backend.run_collectors
+      - name: Add pictures and descriptions
+        run: python -m backend.page_details --limit 60
+      - name: Look up ticket prices (only if an Anthropic key is set)
+        if: env.ANTHROPIC_API_KEY != ''
+        run: python -m backend.price_finder --limit 15
