@@ -22,5 +22,18 @@ export function cityOf(venue: string | null): string | null {
 export function matchesPlace(venue: string | null, typed: string): boolean {
   const q = plain(typed.trim());
   if (!q) return true;
+  if (isMetroQuery(typed)) return inMetro(venue);
   return plain(cityOf(venue) ?? "").includes(q) || plain(venue ?? "").includes(q); // "montreal" finds "Montréal"
 }
+
+// Cities of Metro Vancouver (and neighbours) that count as "Metro Vancouver"
+const METRO = new Set([
+  "vancouver", "north vancouver", "west vancouver", "burnaby", "new westminster", "richmond", "coquitlam",
+  "port coquitlam", "port moody", "surrey", "delta", "tsawwassen", "ladner", "white rock", "langley",
+  "fort langley", "aldergrove", "maple ridge", "pitt meadows", "anmore", "belcarra", "lions bay",
+  "bowen island", "university endowment lands", "ubc",
+]);
+
+export const METRO_NAME = "Metro Vancouver";
+export const isMetroQuery = (typed: string) => /^(metro|greater|grand)\s+vancouver$/.test(plain(typed.trim()));
+export const inMetro = (venue: string | null) => METRO.has(plain(cityOf(venue) ?? ""));

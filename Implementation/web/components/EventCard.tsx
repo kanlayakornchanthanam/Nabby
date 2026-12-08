@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { cachedBuzz } from "@/lib/buzz";
 import { cleanVenue } from "@/lib/city";
+import { LOCALE, STRINGS, type Lang } from "@/lib/i18n";
 import { formatWhen, monthDay, parseUtc, sortTime, tzOf } from "@/lib/time";
 import type { Buzz, Item, PlaceRating } from "@/lib/types";
 
@@ -12,7 +13,8 @@ async function post<T>(path: string, id: string): Promise<T> {
   return data as T;
 }
 
-export default function EventCard({ item, now, distanceKm }: { item: Item; now: Date; distanceKm?: number | null }) {
+export default function EventCard({ item, now, distanceKm, lang = "en" }: { item: Item; now: Date; distanceKm?: number | null; lang?: Lang }) {
+  const t = STRINGS[lang];
   const [buzz, setBuzz] = useState<Buzz | null>(() => cachedBuzz(item, now));
   const [place, setPlace] = useState<PlaceRating | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
@@ -20,14 +22,14 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
   const [done, setDone] = useState(() => cachedBuzz(item, now) !== null);
 
   const tz = tzOf(item);
-  const when = (a: Date | null, b: Date | null) => formatWhen(a, b, now, tz);
+  const when = (a: Date | null, b: Date | null) => formatWhen(a, b, now, tz, lang);
   const start = parseUtc(item.date_start);
   const end = parseUtc(item.date_end);
   const ongoing = !!start && start < now && !!end;
   // Big date: the day it starts, or for events already running, the day they end
   const bigDate = ongoing && end ? end : start ? new Date(sortTime(start, now)) : null;
   const hasPrice = item.price != null;
-  const price = item.is_free ? "Free" : hasPrice ? `${item.price_source_url ? "From " : ""}$${item.price!.toFixed(2)}` : "Price not listed";
+  const price = item.is_free ? t.free : hasPrice ? `${item.price_source_url ? t.from : ""}$${item.price!.toFixed(2)}` : t.priceNA;
   const place1 = cleanVenue(item.venue).split(", ").filter((p) => !/^(QC|BC|Canada)$/i.test(p)).slice(0, 2).join(", ");
 
   async function showRating() {
@@ -53,19 +55,19 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
         {item.image_url
           ? <img src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
           : <div className="noimg" aria-hidden><span>{(item.category ?? item.title).slice(0, 1).toUpperCase()}</span></div>}
-        {item.is_free && <span className="badge">Free</span>}
+        {item.is_free && <span className="badge">{t.free}</span>}
       </div>
       <div className="card-body">
         <div className="card-top">
           <div>
             <h3>{item.url ? <a href={item.url} target="_blank" rel="noopener noreferrer">{item.title}</a> : item.title}</h3>
-            <div className="where">{place1 ? `in ${place1}` : "Location to be announced"}</div>
+            <div className="where">{place1 ? `${t.in}${place1}` : t.tba}</div>
           </div>
           {bigDate && (
             <div className="bigdate" aria-label={when(start, end)}>
-              <span>{ongoing ? "Until" : monthDay(bigDate, tz).month}</span>
-              <strong>{monthDay(bigDate, tz).day}</strong>
-              {ongoing && <span className="mon">{monthDay(bigDate, tz).month}</span>}
+              <span>{ongoing ? t.until : monthDay(bigDate, tz, lang).month}</span>
+              <strong>{monthDay(bigDate, tz, lang).day}</strong>
+              {ongoing && <span className="mon">{monthDay(bigDate, tz, lang).month}</span>}
             </div>
           )}
         </div>
@@ -75,23 +77,23 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
           <span className={item.is_free ? "free" : ""}>
             {price}
             {item.price_source_url && (
-              <> <a className="src" href={item.price_source_url} target="_blank" rel="noopener noreferrer" title={item.price_quote ?? undefined}>source</a></>
+              <> <a className="src" href={item.price_source_url} target="_blank" rel="noopener noreferrer" title={item.price_quote ?? undefined}>{t.source}</a></>
             )}
           </span>
           {item.category && <><i /><span>{item.category}</span></>}
-          {distanceKm != null && <><i /><span>{distanceKm < 10 ? distanceKm.toFixed(1) : Math.round(distanceKm)} km away</span></>}
+          {distanceKm != null && <><i /><span>{distanceKm < 10 ? distanceKm.toFixed(1) : Math.round(distanceKm)} {t.away}</span></>}
           {!done && (
-            <button className="link-btn" onClick={showRating} disabled={loading}>{loading ? "Checking…" : "⭐ Show rating"}</button>
+            <button className="link-btn" onClick={showRating} disabled={loading}>{loading ? t.checking : t.showRating}</button>
           )}
         </div>
         {errors.map((e) => <div key={e} className="buzz err">{e}</div>)}
         {buzz && (
           <div className="buzz">
             <strong>Reddit: {buzz.label}</strong>
-            {buzz.score !== null && ` (${buzz.score.toFixed(2)} from ${buzz.mentions} ${buzz.mentions === 1 ? "mention" : "mentions"})`}
+            {buzz.score !== null && ` (${buzz.score.toFixed(2)} · ${buzz.mentions} ${buzz.mentions === 1 ? t.mention : t.mentions})`}
             {buzz.snippet && (
               <blockquote>
-                “{buzz.snippet}”{buzz.url && <> — <a href={buzz.url} target="_blank" rel="noopener noreferrer">on Reddit</a></>}
+                “{buzz.snippet}”{buzz.url && <> — <a href={buzz.url} target="_blank" rel="noopener noreferrer">{t.onReddit}</a></>}
               </blockquote>
             )}
           </div>
@@ -99,8 +101,8 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
         {place && (
           <div className="buzz">
             {place.found
-              ? <><strong>Google: ★ {place.rating!.toFixed(1)}</strong> ({place.count!.toLocaleString("en-CA")} reviews of {place.name}) · <a href={place.url} target="_blank" rel="noopener noreferrer">Google Maps</a></>
-              : <span className="muted">No Google rating found for this venue.</span>}
+              ? <><strong>Google: ★ {place.rating!.toFixed(1)}</strong> ({place.count!.toLocaleString(LOCALE[lang])} {t.reviewsOf} {place.name}) · <a href={place.url} target="_blank" rel="noopener noreferrer">Google Maps</a></>
+              : <span className="muted">{t.noGoogle}</span>}
           </div>
         )}
       </div>

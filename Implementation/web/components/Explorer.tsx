@@ -2,9 +2,10 @@
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useState } from "react";
 import { dayKey, overlaps, vanKey } from "@/lib/calendar";
-import { cityOf, matchesPlace } from "@/lib/city";
+import { cityOf, inMetro, isMetroQuery, matchesPlace, METRO_NAME } from "@/lib/city";
 import { distanceKm } from "@/lib/geo";
-import { parseUtc, sortTime, tzOf } from "@/lib/time";
+import { LOCALE, STRINGS, type Lang } from "@/lib/i18n";
+import { DEFAULT_TZ, parseUtc, sortTime, tzOf } from "@/lib/time";
 import type { Item } from "@/lib/types";
 import DateRange, { type Range } from "./DateRange";
 import EventCard from "./EventCard";
@@ -20,27 +21,41 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
   const [freeOnly, setFreeOnly] = useState(false);
   const [category, setCategory] = useState("All");
   const [maxPriceText, setMaxPriceText] = useState(""); // empty = no limit
-  const [place, setPlace] = useState("Vancouver");
+  const [place, setPlace] = useState(METRO_NAME);
+  const [lang, setLang] = useState<Lang>("en");
+  const t = STRINGS[lang];
+
+  // Remember the language; first visit follows the browser language
+  useEffect(() => {
+    let saved: string | null = null;
+    try { saved = localStorage.getItem("nabby-lang"); } catch {}
+    const next: Lang = saved === "fr" || saved === "en" ? saved : navigator.language?.toLowerCase().startsWith("fr") ? "fr" : "en";
+    setLang(next);
+  }, []);
+  useEffect(() => {
+    document.documentElement.lang = lang;
+    try { localStorage.setItem("nabby-lang", lang); } catch {}
+  }, [lang]);
   const maxPrice = maxPriceText === "" ? Infinity : Number(maxPriceText);
   const [range, setRange] = useState<Range>({ from: null, to: null });
   const [count, setCount] = useState(PAGE);
   const [view, setView] = useState<"list" | "grid">("list");
   const [showMap, setShowMap] = useState(false);
   const [me, setMe] = useState<{ lat: number; lng: number } | null>(null);
-  const [radius, setRadius] = useState(25);
+  const [radius, setRadius] = useState(50); // about the size of Metro Vancouver
   const [locating, setLocating] = useState(false);
   const [locError, setLocError] = useState<string | null>(null);
 
   // Asks the browser for permission. The position stays in this tab and is never sent anywhere.
   function findMe() {
-    if (!("geolocation" in navigator)) return setLocError("Your browser cannot share its location.");
+    if (!("geolocation" in navigator)) return setLocError(t.noGeo);
     setLocating(true);
     setLocError(null);
     navigator.geolocation.getCurrentPosition(
       (pos) => { setMe({ lat: pos.coords.latitude, lng: pos.coords.longitude }); setLocating(false); },
       (err) => {
         setLocating(false);
-        setLocError(err.code === err.PERMISSION_DENIED ? "Location permission was declined. Showing events everywhere." : "Could not get your location.");
+        setLocError(err.code === err.PERMISSION_DENIED ? t.denied : t.noPos);
       },
       { enableHighAccuracy: false, timeout: 10_000, maximumAge: 300_000 },
     );
@@ -52,7 +67,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
   );
 
   const cities = useMemo(
-    () => [...new Set(items.map((i) => cityOf(i.venue)).filter((c): c is string => !!c))].sort(),
+    () => [METRO_NAME, ...[...new Set(items.map((i) => cityOf(i.venue)).filter((c): c is string => !!c))].sort()],
     [items],
   );
 
@@ -69,7 +84,8 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       if (freeOnly && !i.is_free) return false;
       if (category !== "All" && i.category !== category) return false;
       if (!i.is_free && i.price != null && i.price > maxPrice) return false;
-      if (!matchesPlace(i.venue, place)) return false;
+      // With Near me on, distance replaces the city filter
+      if (!me && !matchesPlace(i.venue, place) && !(isMetroQuery(place) && tzOf(i) === DEFAULT_TZ && !cityOf(i.venue))) return false;
       if (range.from) {
         if (!start) return false;
         const tz = tzOf(i);
@@ -79,7 +95,12 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
       }
       if (me) {
         const d = away(i);
-        if (d === null) { hidden += 1; return false; }
+        if (d === null) {
+          // no coordinates: still show Metro Vancouver events (at the end, without a distance)
+          if (tzOf(i) === DEFAULT_TZ && (inMetro(i.venue) || !cityOf(i.venue))) return true;
+          hidden += 1;
+          return false;
+        }
         nearestKm = nearestKm === null ? d : Math.min(nearestKm, d);
         if (d > radius) return false;
       }
@@ -87,7 +108,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
     });
     list.sort((a, b) => {
       if (!!a.is_free !== !!b.is_free) return a.is_free ? -1 : 1;
-      if (me) return (away(a) ?? 0) - (away(b) ?? 0);
+      if (me) return (away(a) ?? Infinity) - (away(b) ?? Infinity);
       return sortTime(parseUtc(a.date_start), now) - sortTime(parseUtc(b.date_start), now);
     });
     return { matches: list, hiddenNoLocation: hidden, nearest: nearestKm };
@@ -104,25 +125,29 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
           <nav className="topnav">
             <a className="brand" href="#top"><Logo /> Nabby</a>
             <div className="navlinks">
-              <button onClick={() => { setFreeOnly(true); document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }); }}>Free events</button>
-              <button onClick={findMe}>Near me</button>
-              <a href="#about">About</a>
+              <button onClick={() => { setFreeOnly(true); document.getElementById("results")?.scrollIntoView({ behavior: "smooth" }); }}>{t.freeEvents}</button>
+              <button onClick={findMe}>{t.nearMe}</button>
+              <a href="#about">{t.about}</a>
+              <span className="langsw" role="group" aria-label="Language">
+                <button className={lang === "en" ? "on" : ""} onClick={() => setLang("en")} aria-pressed={lang === "en"}>EN</button>
+                <button className={lang === "fr" ? "on" : ""} onClick={() => setLang("fr")} aria-pressed={lang === "fr"}>FR</button>
+              </span>
             </div>
           </nav>
-          <p className="crumb">Vancouver · Montréal · free events first</p>
+          <p className="crumb">{t.crumb}</p>
           <h1>
-            <span>Looking for a</span>
+            <span>{t.lookingFor}</span>
             <label className="chip">
-              <strong>{category === "All" ? "Any" : category}</strong> <ChevronDown />
+              <strong>{category === "All" ? t.any : category}</strong> <ChevronDown />
               <select value={category} onChange={(e) => setCategory(e.target.value)} aria-label="Category">
-                {categories.map((c) => <option key={c} value={c}>{c === "All" ? "Any category" : c}</option>)}
+                {categories.map((c) => <option key={c} value={c}>{c === "All" ? t.anyCategory : c}</option>)}
               </select>
             </label>
-            <span>event in</span>
+            <span>{t.eventIn}</span>
             <span className="cityfield">
-              <input list="cities" value={place} onChange={(e) => setPlace(e.target.value)} placeholder="any city" aria-label="City" autoComplete="off" enterKeyHint="search" />
+              <input list="cities" value={place} onChange={(e) => setPlace(e.target.value)} placeholder={t.anyCity} aria-label="City" autoComplete="off" enterKeyHint="search" />
               <datalist id="cities">{cities.map((c) => <option key={c} value={c} />)}</datalist>
-              {place && <button type="button" onClick={() => setPlace("")} aria-label="Clear city">×</button>}
+              {place && <button type="button" onClick={() => setPlace("")} aria-label={t.clearCity}>×</button>}
             </span>
           </h1>
         </div>
@@ -132,52 +157,52 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
         <div className="toolbar">
           <label className="toggle">
             <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} />
-            <span>Free only</span>
+            <span>{t.freeOnly}</span>
           </label>
-          <DateRange value={range} onChange={setRange} todayKey={todayKey} />
-          <label className="field">Max price
+          <DateRange value={range} onChange={setRange} todayKey={todayKey} lang={lang} />
+          <label className="field">{t.maxPrice}
             <span className="money">
               <i>$</i>
-              <input type="text" inputMode="decimal" placeholder="No limit" value={maxPriceText}
+              <input type="text" inputMode="decimal" placeholder={t.noLimit} value={maxPriceText}
                 onChange={(e) => setMaxPriceText(e.target.value.replace(/[^0-9.]/g, "").replace(/(\..*)\./g, "$1"))} />
             </span>
           </label>
           {me ? (
             <div className="field-row">
-              <label className="field">Within
+              <label className="field">{t.within}
                 <select value={radius} onChange={(e) => setRadius(Number(e.target.value))}>
                   {[5, 10, 25, 50, 100].map((n) => <option key={n} value={n}>{n} km</option>)}
                 </select>
               </label>
-              <button className="link-btn" onClick={() => setMe(null)}>Show everywhere</button>
+              <button className="link-btn" onClick={() => setMe(null)}>{t.showEverywhere}</button>
             </div>
           ) : (
-            <button className="ghost" onClick={findMe} disabled={locating}><PinIcon /> {locating ? "Locating…" : "Near me"}</button>
+            <button className="ghost" onClick={findMe} disabled={locating}><PinIcon /> {locating ? t.locating : t.nearMe}</button>
           )}
           <div className="view-tools">
-            <button className={`link-btn ${showMap ? "on" : ""}`} onClick={() => setShowMap((s) => !s)}>{showMap ? "Hide map" : "View in map"}</button>
-            <button className={`icon-btn ${view === "grid" ? "on" : ""}`} onClick={() => setView("grid")} aria-label="Grid view"><GridIcon /></button>
-            <button className={`icon-btn ${view === "list" ? "on" : ""}`} onClick={() => setView("list")} aria-label="List view"><ListIcon /></button>
+            <button className={`link-btn ${showMap ? "on" : ""}`} onClick={() => setShowMap((s) => !s)}>{showMap ? t.hideMap : t.viewMap}</button>
+            <button className={`icon-btn ${view === "grid" ? "on" : ""}`} onClick={() => setView("grid")} aria-label={t.gridView}><GridIcon /></button>
+            <button className={`icon-btn ${view === "list" ? "on" : ""}`} onClick={() => setView("list")} aria-label={t.listView}><ListIcon /></button>
           </div>
         </div>
 
         {locError && <div className="notice err">{locError}</div>}
-        {me && hiddenNoLocation > 0 && <div className="notice">{hiddenNoLocation} events have no map location and are hidden while Near me is on.</div>}
+        {me && hiddenNoLocation > 0 && <div className="notice">{t.hidden(hiddenNoLocation)}</div>}
         {showMap && <MapView items={shown} />}
 
-        <p className="count">{matches.length} {matches.length === 1 ? "event" : "events"}{matches.length > shown.length ? ` · showing ${shown.length}` : ""}</p>
+        <p className="count">{matches.length} {matches.length === 1 ? t.event : t.events}{matches.length > shown.length ? ` · ${t.showing} ${shown.length}` : ""}</p>
         {shown.length === 0 ? (
           <div className="empty">
-            No events match. Try other dates or loosen the filters.
-            {me && nearest !== null && <div>The closest match to you is {nearest < 10 ? nearest.toFixed(1) : Math.round(nearest)} km away. Try a larger distance or “Show everywhere”.</div>}
+            {t.noMatch}
+            {me && nearest !== null && <div>{t.closest(nearest < 10 ? nearest.toFixed(1) : String(Math.round(nearest)))}</div>}
           </div>
         ) : (
           <div className={view === "grid" ? "cards grid" : "cards"}>
-            {shown.map((i) => <EventCard key={i.id} item={i} now={now} distanceKm={away(i)} />)}
+            {shown.map((i) => <EventCard key={i.id} item={i} now={now} distanceKm={away(i)} lang={lang} />)}
           </div>
         )}
         {matches.length > shown.length && (
-          <div className="more"><button className="ghost" onClick={() => setCount((c) => c + PAGE)}>Show 10 more</button></div>
+          <div className="more"><button className="ghost" onClick={() => setCount((c) => c + PAGE)}>{t.showMore}</button></div>
         )}
       </main>
     </>

@@ -159,3 +159,8 @@ button { cursor: pointer; }
 .desc { margin: 10px 0 0; color: var(--muted); font-size: 0.92rem; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .noimg { display: flex; align-items: center; justify-content: center; }
 .noimg span { font-size: 3.2rem; font-weight: 300; color: rgba(255, 255, 255, 0.55); }
+
+/* language switch */
+.langsw { display: inline-flex; border: 1px solid rgba(255,255,255,.45); border-radius: 999px; overflow: hidden; margin-left: 4px; }
+.langsw button { background: transparent; color: inherit; border: 0; padding: 4px 10px; font-weight: 600; font-size: .8rem; cursor: pointer; }
+.langsw button.on { background: #fff; color: #4338ca; }

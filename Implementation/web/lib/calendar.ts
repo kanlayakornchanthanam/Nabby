@@ -1,7 +1,14 @@
 const TZ = "America/Vancouver";
 const keyFmts = new Map<string, Intl.DateTimeFormat>();
-const labelFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", year: "numeric", month: "short", day: "2-digit" });
-const monthFmt = new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", month: "long", year: "numeric" });
+import { LOCALE, type Lang } from "./i18n";
+
+const labelFmts = new Map<Lang, Intl.DateTimeFormat>();
+const monthFmts = new Map<Lang, Intl.DateTimeFormat>();
+function cached(map: Map<Lang, Intl.DateTimeFormat>, lang: Lang, opts: Intl.DateTimeFormatOptions) {
+  let f = map.get(lang);
+  if (!f) { f = new Intl.DateTimeFormat(LOCALE[lang], { timeZone: "UTC", ...opts }); map.set(lang, f); }
+  return f;
+}
 
 // "2026-12-08": the calendar day in Vancouver. Keys compare correctly as plain strings.
 export function dayKey(d: Date, tz: string = TZ): string {
@@ -15,12 +22,12 @@ export function dayKey(d: Date, tz: string = TZ): string {
 
 export const vanKey = (d: Date) => dayKey(d, TZ);
 
-export function keyLabel(key: string): string {
-  return labelFmt.format(new Date(`${key}T12:00:00Z`));
+export function keyLabel(key: string, lang: Lang = "en"): string {
+  return cached(labelFmts, lang, { year: "numeric", month: "short", day: "2-digit" }).format(new Date(`${key}T12:00:00Z`));
 }
 
-export function monthLabel(year: number, month: number): string {
-  return monthFmt.format(new Date(Date.UTC(year, month, 1)));
+export function monthLabel(year: number, month: number, lang: Lang = "en"): string {
+  return cached(monthFmts, lang, { month: "long", year: "numeric" }).format(new Date(Date.UTC(year, month, 1)));
 }
 
 export type Cell = { key: string; day: number; inMonth: boolean };
