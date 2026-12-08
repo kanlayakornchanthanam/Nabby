@@ -73,3 +73,7 @@ The 604 Now feed has no prices. `python -m backend.price_finder --limit 10` open
 - Each place shows a photo (streamed through `/api/nearby/photo` so the API key stays on the server), rating, distance and open/closed.
 - **Review mood** (button per place): reads up to 5 recent Google reviews, scores them with VADER sentiment analysis and shows Mostly positive / Mixed / Mostly negative. Only the aggregate is shown, nothing is stored.
 - Cost: photos and review lookups are billed by Google per call, which is why mood is on demand. Requires **Places API (New)** enabled.
+
+## Cards: save and share
+- Each card has a share button (phone share sheet, or copies the link) and a ♥ button. Saved events are kept in this browser only (localStorage), and the **♥ Saved** filter shows just those.
+- The price (or Free) badge sits on the image; in grid view the date is a column to the left of the title.

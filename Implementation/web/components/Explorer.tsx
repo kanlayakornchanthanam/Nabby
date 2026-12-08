@@ -10,6 +10,7 @@ import { DEFAULT_TZ, parseUtc, sortTime, tzOf } from "@/lib/time";
 import type { Item } from "@/lib/types";
 import DateRange, { type Range } from "./DateRange";
 import DealsStrip from "./DealsStrip";
+import { useSaved } from "@/lib/saved";
 import EventCard from "./EventCard";
 import NearbyPlaces from "./NearbyPlaces";
 import { ChevronDown, GridIcon, ListIcon, Logo, PinIcon } from "./Icons";
@@ -24,6 +25,8 @@ export default function Explorer({ items: allItems, nowIso }: { items: Item[]; n
   const todayKey = useMemo(() => vanKey(now), [now]);
 
   const [freeOnly, setFreeOnly] = useState(false);
+  const [savedOnly, setSavedOnly] = useState(false);
+  const savedIds = useSaved();
   const [category, setCategory] = useState("All");
   const [maxPriceText, setMaxPriceText] = useState(""); // empty = no limit
   const [place, setPlace] = useState(BC_NAME); // all of BC, with Metro Vancouver listed first
@@ -104,6 +107,7 @@ export default function Explorer({ items: allItems, nowIso }: { items: Item[]; n
       const last = end ?? start;
       if (last && last < now) return false;
       if (freeOnly && !i.is_free) return false;
+      if (savedOnly && !savedIds.includes(String(i.id))) return false;
       if (category !== "All" && groupOf(i.category) !== category) return false;
       if (!i.is_free && i.price != null && i.price > maxPrice) return false;
       // With Near me on, distance replaces the city filter
@@ -136,9 +140,9 @@ export default function Explorer({ items: allItems, nowIso }: { items: Item[]; n
     });
     return { matches: list, hiddenNoLocation: hidden, nearest: nearestKm };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, now, freeOnly, category, maxPrice, range, me, radius, place]);
+  }, [items, now, freeOnly, savedOnly, savedIds, category, maxPrice, range, me, radius, place]);
 
-  useEffect(() => setCount(PAGE), [freeOnly, category, maxPrice, range, me, radius, place]);
+  useEffect(() => setCount(PAGE), [freeOnly, savedOnly, category, maxPrice, range, me, radius, place]);
   const shown = matches.slice(0, count);
 
   return (
@@ -203,6 +207,10 @@ export default function Explorer({ items: allItems, nowIso }: { items: Item[]; n
             <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} />
             <span>{t.freeOnly}</span>
           </label>
+          <label className="toggle">
+            <input type="checkbox" checked={savedOnly} onChange={(e) => setSavedOnly(e.target.checked)} />
+            <span>♥ {t.savedOnly}{savedIds.length ? ` (${savedIds.length})` : ""}</span>
+          </label>
           <DateRange value={range} onChange={setRange} todayKey={todayKey} lang={lang} />
           <label className="field">{t.maxPrice}
             <span className="money">
@@ -239,7 +247,7 @@ export default function Explorer({ items: allItems, nowIso }: { items: Item[]; n
         <p className="count">{matches.length} {matches.length === 1 ? t.event : t.events}{matches.length > shown.length ? ` · ${t.showing} ${shown.length}` : ""}</p>
         {shown.length === 0 ? (
           <div className="empty">
-            {t.noMatch}
+            {savedOnly && savedIds.length === 0 ? t.noSaved : t.noMatch}
             {me && nearest !== null && <div>{t.closest(nearest < 10 ? nearest.toFixed(1) : String(Math.round(nearest)))}</div>}
           </div>
         ) : (

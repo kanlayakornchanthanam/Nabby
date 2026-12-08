@@ -6,6 +6,8 @@ import { groupLabel, groupOf } from "@/lib/categories";
 import { cleanVenue } from "@/lib/city";
 import { LOCALE, STRINGS, type Lang } from "@/lib/i18n";
 import { formatWhen, monthDay, parseUtc, sortTime, tzOf } from "@/lib/time";
+import { HeartIcon, ShareIcon } from "./Icons";
+import { toggleSaved, useSaved } from "@/lib/saved";
 import type { Buzz, Item, PlaceRating } from "@/lib/types";
 
 async function post<T>(path: string, id: string): Promise<T> {
@@ -21,6 +23,8 @@ export default function EventCard({ item, now, distanceKm, lang = "en" }: { item
   const [place, setPlace] = useState<PlaceRating | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+  const saved = useSaved().includes(String(item.id));
+  const [copied, setCopied] = useState(false);
   const [done, setDone] = useState(() => cachedBuzz(item, now) !== null);
 
   const tz = tzOf(item);
@@ -33,6 +37,20 @@ export default function EventCard({ item, now, distanceKm, lang = "en" }: { item
   const hasPrice = item.price != null;
   const price = item.is_free ? t.free : hasPrice ? `${item.price_source_url ? t.from : ""}$${item.price!.toFixed(2)}` : t.priceNA;
   const place1 = cleanVenue(item.venue).split(", ").filter((p) => !/^(QC|BC|Canada)$/i.test(p)).slice(0, 2).join(", ");
+
+  async function share() {
+    const url = item.url ?? (typeof location !== "undefined" ? location.href : "");
+    try {
+      if (navigator.share) await navigator.share({ title: item.title, url });
+      else {
+        await navigator.clipboard.writeText(url);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1800);
+      }
+    } catch {
+      /* the person closed the share sheet */
+    }
+  }
 
   async function showRating() {
     setLoading(true);
@@ -57,7 +75,12 @@ export default function EventCard({ item, now, distanceKm, lang = "en" }: { item
         {item.image_url
           ? <img src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
           : <div className="noimg" aria-hidden><span>{(item.category ?? item.title).slice(0, 1).toUpperCase()}</span></div>}
-        {item.is_free && <span className="badge">{t.free}</span>}
+        <span className={`badge ${item.is_free ? "free" : ""}`}>{price}</span>
+        <div className="card-actions">
+          <button type="button" className="roundbtn" onClick={share} aria-label={t.share} title={copied ? t.copied : t.share}><ShareIcon /></button>
+          <button type="button" className={`roundbtn heart ${saved ? "on" : ""}`} onClick={() => toggleSaved(String(item.id))} aria-pressed={saved} aria-label={saved ? t.unsave : t.save} title={saved ? t.unsave : t.save}><HeartIcon filled={saved} /></button>
+        </div>
+        {copied && <span className="copied" role="status">{t.copied}</span>}
       </div>
       <div className="card-body">
         <div className="card-top">

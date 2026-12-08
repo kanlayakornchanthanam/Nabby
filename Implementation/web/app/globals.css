@@ -94,7 +94,8 @@ button { cursor: pointer; }
 .card { display: grid; grid-template-columns: minmax(0, 42%) 1fr; gap: 28px; padding: 22px; background: var(--card); box-shadow: var(--shadow); border-radius: 2px; }
 .card-img { position: relative; align-self: start; }
 .card-img img, .noimg { display: block; width: 100%; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 3px; background: linear-gradient(135deg, #4b2c9a, #7a55d6); }
-.badge { position: absolute; left: 10px; top: 10px; padding: 2px 10px; background: var(--free); color: #fff; font-size: 0.75rem; font-weight: 600; border-radius: 3px; }
+.badge { position: absolute; left: 10px; top: 10px; padding: 5px 12px; background: #fff; color: var(--ink); font-size: 0.8rem; font-weight: 700; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.18); }
+.badge.free { color: var(--free); }
 .card-top { display: flex; justify-content: space-between; gap: 16px; }
 .card h3 { margin: 0; font-size: 1.45rem; font-weight: 400; line-height: 1.2; }
 .card h3 a { color: var(--ink); text-decoration: none; }
@@ -203,3 +204,16 @@ button { cursor: pointer; }
 .pbody { display: grid; gap: 2px; min-width: 0; }
 .moodbtn { justify-self: start; margin-top: 4px; border: 1px solid #c9c2f2; background: #fff; color: #4338ca; border-radius: 999px; padding: 3px 10px; font: inherit; font-size: .82rem; font-weight: 600; cursor: pointer; }
 .mood.positive strong { color: #15803d; } .mood.negative strong { color: #b91c1c; } .mood.mixed strong { color: #a16207; }
+
+/* ---------- card actions and grid look ---------- */
+.card-actions { position: absolute; right: 10px; top: 10px; display: flex; gap: 8px; }
+.roundbtn { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.2); cursor: pointer; }
+.roundbtn:hover { color: var(--violet); }
+.roundbtn.heart.on { color: #e11d48; }
+.copied { position: absolute; right: 10px; top: 52px; padding: 3px 10px; background: #1b1840; color: #fff; font-size: .78rem; border-radius: 6px; }
+.cards.grid .card { border-radius: 14px; padding: 14px; gap: 14px; }
+.cards.grid .card-img img, .cards.grid .noimg { aspect-ratio: 16 / 10; border-radius: 10px; }
+.cards.grid .card-top { flex-direction: row-reverse; justify-content: flex-end; align-items: flex-start; gap: 14px; }
+.cards.grid .bigdate { align-items: center; min-width: 40px; }
+.cards.grid .bigdate span { text-transform: uppercase; font-weight: 700; color: var(--violet); font-size: .78rem; }
+.cards.grid .bigdate strong { font-size: 1.7rem; font-weight: 600; }
