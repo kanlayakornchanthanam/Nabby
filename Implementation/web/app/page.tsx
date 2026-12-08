@@ -10,13 +10,15 @@ export default async function Home() {
   let items: Item[] = [];
   let problem: string | null = null;
   try {
-    const { data, error } = await publicClient()
-      .from("items")
-      .select("*")
-      .or(`date_start.gte.${nowDb},date_end.gte.${nowDb},date_start.is.null`)
-      .limit(500);
-    if (error) problem = "Could not load events right now.";
-    else items = (data ?? []) as Item[];
+    const db = publicClient();
+    const upcoming = `date_start.gte.${nowDb},date_end.gte.${nowDb},date_start.is.null`;
+    // Montréal alone has ~1,800 events: fetch it separately so it can never crowd out British Columbia
+    const [bc, mtl] = await Promise.all([
+      db.from("items").select("*").or(upcoming).neq("source", "montreal").order("date_start", { ascending: true }).limit(1000),
+      db.from("items").select("*").or(upcoming).eq("source", "montreal").order("date_start", { ascending: true }).limit(600),
+    ]);
+    if (bc.error || mtl.error) problem = "Could not load events right now.";
+    else items = [...(bc.data ?? []), ...(mtl.data ?? [])] as Item[];
   } catch {
     problem = "The site is not connected to its database yet.";
   }
