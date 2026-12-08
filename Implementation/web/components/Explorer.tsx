@@ -159,7 +159,19 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
             <span>{t.eventIn}</span>
             <span className="cityfield">
               <input value={place} onChange={(e) => { setPlace(e.target.value); setCityOpen(true); }}
-                onFocus={(e) => { e.target.select(); setCityOpen(true); }} onBlur={() => setTimeout(() => setCityOpen(false), 120)}
+                onFocus={(e) => { e.target.select(); setCityOpen(true); }}
+                onKeyDown={(e) => {
+                  if (e.key === "Escape") { setCityOpen(false); (e.target as HTMLInputElement).blur(); }
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    const exact = suggestions.find((c) => c.toLowerCase() === place.trim().toLowerCase());
+                    const pick = exact ?? (place.trim() ? suggestions[0] : undefined);
+                    if (pick) setPlace(pick);
+                    setCityOpen(false);
+                    (e.target as HTMLInputElement).blur();
+                    document.getElementById("results")?.scrollIntoView({ behavior: "smooth" });
+                  }
+                }} onBlur={() => setTimeout(() => setCityOpen(false), 120)}
                 placeholder={t.anyCity} aria-label="City" autoComplete="off" enterKeyHint="search" />
               {place && <button type="button" onClick={() => { setPlace(""); setCityOpen(true); }} aria-label={t.clearCity}>×</button>}
               {cityOpen && suggestions.length > 0 && (
