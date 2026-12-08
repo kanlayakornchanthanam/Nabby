@@ -12,8 +12,17 @@ create table items (
   lng float,
   source text,
   url text,
+  venue text,
+  image_url text,
   confidence float default 1.0,
   score float,
+  -- Reddit sentiment cache, filled on demand by the "Show rating" button
+  buzz_score float,
+  buzz_mentions int,
+  buzz_snippet text,
+  buzz_url text,
+  buzz_matched_on text,
+  buzz_checked_at timestamptz,
   created_at timestamp default now()
 );
 

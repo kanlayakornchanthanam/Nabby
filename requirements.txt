@@ -12,3 +12,5 @@ langgraph
 anthropic
 geopy
 praw
+
+vaderSentiment

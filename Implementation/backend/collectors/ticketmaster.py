@@ -2,6 +2,21 @@ import os
 import requests
 from datetime import datetime
 
+def pick_image(images, min_width=500):
+    """Choose a 16:9 image that is wide enough to look sharp but not huge."""
+    if not images:
+        return None
+    wide = [im for im in images if im.get("ratio") == "16_9" and im.get("url")]
+    pool = wide or [im for im in images if im.get("url")]
+    if not pool:
+        return None
+    big_enough = [im for im in pool if (im.get("width") or 0) >= min_width]
+    candidates = big_enough or pool
+    # smallest image that still meets min_width keeps page loads light
+    best = min(candidates, key=lambda im: im.get("width") or 0) if big_enough else \
+        max(candidates, key=lambda im: im.get("width") or 0)
+    return best["url"]
+
 def fetch_ticketmaster_events(city="Vancouver", country_code="CA", size=50):
     api_key = os.environ["TICKETMASTER_API_KEY"]
     url = "https://app.ticketmaster.com/discovery/v2/events.json"
@@ -41,6 +56,8 @@ def fetch_ticketmaster_events(city="Vancouver", country_code="CA", size=50):
             "lng": float(venue["location"]["longitude"]) if venue and venue.get("location") else None,
             "source": "ticketmaster",
             "url": e.get("url"),
+            "venue": venue.get("name") if venue else None,
+            "image_url": pick_image(e.get("images")),
         })
     return items
 
