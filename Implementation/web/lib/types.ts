@@ -23,6 +23,7 @@ export type Item = {
   price_source_url: string | null;
   price_quote: string | null;
   timezone: string | null;
+  description: string | null;
 };
 
 export type PlaceRating = {

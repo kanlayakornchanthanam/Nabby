@@ -14,6 +14,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 import requests
 from icalendar import Calendar
 
+from backend.textutil import clean_text
+
 FEED_URL = "https://604now.com/events/?ical=1"
 USER_AGENT = "Nabby/0.1 (Douglas College student project)"
 VANCOUVER = ZoneInfo("America/Vancouver")
@@ -107,6 +109,7 @@ def parse_feed(ics_bytes, source="604now"):
             "url": url,
             "venue": location[:150] if location else None,
             "image_url": _image_url(event),
+            "description": clean_text(description),
             "timezone": "America/Vancouver",
         })
     return items

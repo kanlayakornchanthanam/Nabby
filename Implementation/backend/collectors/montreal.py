@@ -15,6 +15,8 @@ from zoneinfo import ZoneInfo
 
 import requests
 
+from backend.textutil import clean_text, is_blank
+
 DATA_URL = (
     "https://donnees.montreal.ca/dataset/6a4cbf2c-c9b7-413a-86b1-e8f7081e2578"
     "/resource/35307457-a00f-4912-9941-8095ead51f6e/download/evenements.geojson"
@@ -95,8 +97,8 @@ def _coordinates(props, geometry):
 
 def _venue(props):
     parts = [props.get("titre_adresse"), props.get("adresse_principale")]
-    parts = [str(p).strip() for p in parts if p and str(p).strip()]
-    postal = str(props.get("code_postal") or "").strip()
+    parts = [str(p).strip() for p in parts if not is_blank(p)]
+    postal = "" if is_blank(props.get("code_postal")) else str(props["code_postal"]).strip()
     # "..., Montréal, QC, H2X 1Y4, Canada" so the website can read the city from it
     parts += ["Montréal", "QC"] + ([postal] if postal else []) + ["Canada"]
     return ", ".join(parts)[:180]
@@ -109,8 +111,8 @@ def parse_events(geojson, now=None):
     items = []
     for feature in geojson.get("features", []):
         props = feature.get("properties") or {}
-        title = str(props.get("titre") or "").strip()
-        url = str(props.get("url_fiche") or "").strip()
+        title = "" if is_blank(props.get("titre")) else str(props["titre"]).strip()
+        url = "" if is_blank(props.get("url_fiche")) else str(props["url_fiche"]).strip()
         start = _to_utc_text(props.get("date_debut"))
         end = _to_utc_text(props.get("date_fin"), end_of_day=True)
         if not title or not url or not start:
@@ -134,7 +136,8 @@ def parse_events(geojson, now=None):
             "source": "montreal",
             "url": url,
             "venue": _venue(props),
-            "image_url": None,
+            "image_url": None,  # not in the dataset; backend/page_details.py can read it from the event page
+            "description": clean_text(props.get("description")),
             "timezone": ZONE_NAME,
         })
     return items

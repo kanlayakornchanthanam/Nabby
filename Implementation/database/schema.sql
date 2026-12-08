@@ -14,6 +14,8 @@ create table items (
   url text,
   venue text,
   image_url text,
+  description text,        -- short summary from the feed or the event page
+  page_checked_at timestamptz,  -- when backend/page_details.py last read the event page
   timezone text default 'America/Vancouver',  -- zone the event happens in
   confidence float default 1.0,
   score float,

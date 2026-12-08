@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import { cachedBuzz } from "@/lib/buzz";
+import { cleanVenue } from "@/lib/city";
 import { formatWhen, monthDay, parseUtc, sortTime, tzOf } from "@/lib/time";
 import type { Buzz, Item, PlaceRating } from "@/lib/types";
 
@@ -27,7 +28,7 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
   const bigDate = ongoing && end ? end : start ? new Date(sortTime(start, now)) : null;
   const hasPrice = item.price != null;
   const price = item.is_free ? "Free" : hasPrice ? `${item.price_source_url ? "From " : ""}$${item.price!.toFixed(2)}` : "Price not listed";
-  const place1 = (item.venue ?? "").split(",").slice(0, 2).join(",");
+  const place1 = cleanVenue(item.venue).split(", ").filter((p) => !/^(QC|BC|Canada)$/i.test(p)).slice(0, 2).join(", ");
 
   async function showRating() {
     setLoading(true);
@@ -49,7 +50,9 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
   return (
     <article className="card">
       <div className="card-img">
-        {item.image_url ? <img src={item.image_url} alt="" loading="lazy" /> : <div className="noimg" />}
+        {item.image_url
+          ? <img src={item.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" />
+          : <div className="noimg" aria-hidden><span>{(item.category ?? item.title).slice(0, 1).toUpperCase()}</span></div>}
         {item.is_free && <span className="badge">Free</span>}
       </div>
       <div className="card-body">
@@ -67,6 +70,7 @@ export default function EventCard({ item, now, distanceKm }: { item: Item; now: 
           )}
         </div>
         <div className="when">{when(start, end)}</div>
+        {item.description && <p className="desc">{item.description}</p>}
         <div className="facts">
           <span className={item.is_free ? "free" : ""}>
             {price}

@@ -62,3 +62,8 @@ The 604 Now feed has no prices. `python -m backend.price_finder --limit 10` open
 ## More cities
 
 `backend/collectors/civicplus_ical.py` reads city calendars that publish an iCal feed (Coquitlam so far, "City Calendar" only, council meetings skipped). To add another city, find its `/iCalendar.aspx` page, copy the feed URL into `CITY_FEEDS`, and add its fetch function to `run_collectors.py`. 604 Now already lists events across Metro Vancouver (Burnaby, Surrey, Richmond, Langley, North Vancouver and more). Checked and left out: City of Vancouver's events RSS (titles and dates only, mostly planning notices), Burnaby (no feed, HTML only).
+
+## Pictures and details
+
+- 604 Now events come with a picture and a description from the feed. The City of Montréal data has no pictures, so `python -m backend.page_details --limit 40` reads each event page's preview picture and summary (the og:image and og:description tags). It respects robots.txt, pauses between requests, and looks at each page once. Pictures are hot-linked with a link back to the organizer's page. Needs migration `006_description_page.sql`.
+- Pictures from earlier years' editions are not reused: a past poster can show the wrong dates, so events without a picture show a coloured placeholder instead.

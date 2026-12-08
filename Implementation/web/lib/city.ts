@@ -3,9 +3,16 @@
 const PROVINCE = /^(bc|b\.c\.|british columbia|qc|québec|quebec)$/i;
 const plain = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
+const BLANK = /^(nan|none|null|n\/a|undefined)$/i;
+
+// Venue text without empty placeholder parts such as "nan"
+export function cleanVenue(venue: string | null): string {
+  return (venue ?? "").split(",").map((p) => p.trim()).filter((p) => p && !BLANK.test(p)).join(", ");
+}
+
 export function cityOf(venue: string | null): string | null {
   if (!venue) return null;
-  const parts = venue.split(",").map((p) => p.trim()).filter(Boolean);
+  const parts = cleanVenue(venue).split(", ").filter(Boolean);
   let i = parts.findIndex((p) => PROVINCE.test(p));
   if (i < 0) i = parts.findIndex((p) => /^canada$/i.test(p)); // "Granville Island, Vancouver, Canada"
   const city = i > 0 ? parts[i - 1] : null;

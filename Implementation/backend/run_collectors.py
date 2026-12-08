@@ -101,6 +101,10 @@ def keep_found_prices(client, items):
 def main():
     client = get_client()
     items = keep_found_prices(client, attach_coordinates(client, collect_all()))
+    for item in items:
+        for key in ("image_url", "description"):  # never wipe what page_details.py already found
+            if item.get(key) is None:
+                item.pop(key, None)
     saved = 0
     for item in items:
         try:
