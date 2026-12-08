@@ -20,7 +20,7 @@ export default function Explorer({ items, nowIso }: { items: Item[]; nowIso: str
   const [freeOnly, setFreeOnly] = useState(false);
   const [category, setCategory] = useState("All");
   const [maxPriceText, setMaxPriceText] = useState(""); // empty = no limit
-  const [place, setPlace] = useState("");
+  const [place, setPlace] = useState("Vancouver");
   const maxPrice = maxPriceText === "" ? Infinity : Number(maxPriceText);
   const [range, setRange] = useState<Range>({ from: null, to: null });
   const [count, setCount] = useState(PAGE);
