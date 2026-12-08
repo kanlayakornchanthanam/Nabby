@@ -44,3 +44,6 @@ create table feedback (
   liked boolean,
   created_at timestamp default now()
 );
+
+-- One row per source url, so re-running the collectors never duplicates events
+create unique index if not exists items_url_key on items (url);

@@ -80,8 +80,10 @@ now = datetime.now(timezone.utc)
 filtered = []
 for i in items:
     start = parse_start(i.get("date_start"))
-    if start and start < now:
-        continue  # already happened
+    end = parse_start(i.get("date_end"))
+    last_moment = end or start
+    if last_moment and last_moment < now:
+        continue  # already over (long-running events stay until their end date)
     if free_only and not i["is_free"]:
         continue
     if not i["is_free"] and (i.get("price") or 0) > max_price:
@@ -90,8 +92,13 @@ for i in items:
         continue
     filtered.append(i)
 
+def sort_start(item):
+    start = parse_start(item.get("date_start"))
+    return max(start, now) if start else now  # already-running events sort as "now"
+
+
 # Free first, then soonest
-filtered.sort(key=lambda i: (not i["is_free"], parse_start(i.get("date_start")) or now))
+filtered.sort(key=lambda i: (not i["is_free"], sort_start(i)))
 picks = filtered[: int(top_n)]
 
 col1, col2 = st.columns([1, 1])
@@ -105,7 +112,13 @@ with col1:
             st.markdown(f"**{i['title']}**")
 
             start = parse_start(i.get("date_start"))
-            when = start.astimezone(VANCOUVER).strftime("%a %b %d, %I:%M %p") if start else "Date TBA"
+            end = parse_start(i.get("date_end"))
+            if start and start < now and end:
+                when = "Now through " + end.astimezone(VANCOUVER).strftime("%b %d")
+            elif start:
+                when = start.astimezone(VANCOUVER).strftime("%a %b %d, %I:%M %p")
+            else:
+                when = "Date TBA"
             details = [when, price_tag(i)]
             if i.get("venue"):
                 details.insert(1, i["venue"])

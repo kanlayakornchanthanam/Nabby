@@ -15,7 +15,7 @@ Free and discounted local offerings — pop-up events, food giveaways, deals, ma
 
 ## Data sources
 - Ticketmaster Discovery API (ticketed events, prices, images)
-- City of Vancouver Open Data (free and public events, planned)
+- 604 Now events calendar (public iCal feed; credit and link back to 604now.com)
 - Reddit (via official API) for on-demand community sentiment
 - RedFlagDeals Freebies forum (planned)
 - Small Instagram sample via Apify (secondary/optional, due to ToS constraints)
