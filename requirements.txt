@@ -1,4 +1,3 @@
-streamlit
 pydeck
 supabase
 python-dotenv
@@ -11,7 +10,6 @@ scikit-learn
 langgraph
 anthropic
 geopy
-praw
 
 vaderSentiment
 icalendar

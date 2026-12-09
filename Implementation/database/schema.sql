@@ -19,7 +19,7 @@ create table items (
   timezone text default 'America/Vancouver',  -- zone the event happens in
   confidence float default 1.0,
   score float,
-  -- Reddit sentiment cache, filled on demand by the "Show rating" button
+  -- Legacy columns from an earlier idea; no longer used
   buzz_score float,
   buzz_mentions int,
   buzz_snippet text,

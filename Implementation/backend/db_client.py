@@ -20,7 +20,7 @@ def upsert_item(client, item: dict):
     """Insert, or update the existing row with the same url (no duplicates on re-runs).
 
     Needs the unique index on items(url) from migrations/002_unique_url.sql.
-    Columns not in `item` (such as the cached Reddit rating) are left untouched.
+    Columns not in `item` are left untouched.
     """
     return client.table("items").upsert(item, on_conflict="url").execute()
 

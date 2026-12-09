@@ -1,5 +1,5 @@
 // "Review mood" for one place: Google returns up to 5 recent reviews, each is scored with VADER
-// (the same tool used for Reddit) and averaged. Fetched live on a button press and never saved.
+// and averaged. Fetched live on a button press and never saved.
 import { SentimentIntensityAnalyzer } from "vader-sentiment";
 
 import type { Kind } from "./nearby";

@@ -42,7 +42,7 @@ Post-Baccalaureate Diploma in Data Analytics, Douglas College (CSIS 4260)
 
 ## Hosting the website on Vercel
 
-The public site lives in `Implementation/web` (Next.js). Streamlit in `Implementation/frontend` is the local demo.
+The public site lives in `Implementation/web` (Next.js).
 
 1. Run `002_unique_url.sql`, then (after switching your local `.env` `SUPABASE_KEY` to the **service_role** key) `003_enable_rls.sql` in the Supabase SQL editor.
 2. Run the collectors locally: `python -m backend.run_collectors`.

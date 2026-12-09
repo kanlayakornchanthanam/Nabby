@@ -14,12 +14,6 @@ export type Item = {
   url: string | null;
   venue: string | null;
   image_url: string | null;
-  buzz_score: number | null;
-  buzz_mentions: number | null;
-  buzz_snippet: string | null;
-  buzz_url: string | null;
-  buzz_matched_on: string | null;
-  buzz_checked_at: string | null;
   price_source_url: string | null;
   price_quote: string | null;
   timezone: string | null;
@@ -34,13 +28,3 @@ export type PlaceRating = {
   url?: string;
 };
 
-export type Buzz = {
-  score: number | null;
-  mentions: number;
-  snippet: string | null;
-  url: string | null;
-  matchedOn: "event" | "venue" | null;
-  label: string;
-  checkedAt: string;
-  cached: boolean;
-};

@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { cachedBuzz } from "@/lib/buzz";
 import { detectLang } from "@/lib/lang";
 import { groupLabel, groupOf } from "@/lib/categories";
 import { cleanVenue } from "@/lib/city";
@@ -8,7 +7,7 @@ import { LOCALE, STRINGS, type Lang } from "@/lib/i18n";
 import { formatWhen, monthDay, parseUtc, sortTime, tzOf } from "@/lib/time";
 import { HeartIcon, ShareIcon } from "./Icons";
 import { toggleSaved, useSaved } from "@/lib/saved";
-import type { Buzz, Item, PlaceRating } from "@/lib/types";
+import type { Item, PlaceRating } from "@/lib/types";
 
 async function post<T>(path: string, id: string): Promise<T> {
   const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id }) });
@@ -17,19 +16,18 @@ async function post<T>(path: string, id: string): Promise<T> {
   return data as T;
 }
 
-// The Reddit-based "Show rating" button is hidden: Reddit is not used in the final project.
+// The Google "Show rating" button is hidden in the final project.
 // Set to true to bring it back.
 const SHOW_RATING_BUTTON = false;
 
 export default function EventCard({ item, now, distanceKm, lang = "en" }: { item: Item; now: Date; distanceKm?: number | null; lang?: Lang }) {
   const t = STRINGS[lang];
-  const [buzz, setBuzz] = useState<Buzz | null>(() => cachedBuzz(item, now));
   const [place, setPlace] = useState<PlaceRating | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const saved = useSaved().includes(String(item.id));
   const [copied, setCopied] = useState(false);
-  const [done, setDone] = useState(() => cachedBuzz(item, now) !== null);
+  const [done, setDone] = useState(false);
 
   const tz = tzOf(item);
   const when = (a: Date | null, b: Date | null) => formatWhen(a, b, now, tz, lang);
@@ -59,17 +57,12 @@ export default function EventCard({ item, now, distanceKm, lang = "en" }: { item
   async function showRating() {
     setLoading(true);
     setErrors([]);
-    const [reddit, google] = await Promise.allSettled([
-      buzz ? Promise.resolve(buzz) : post<Buzz>("/api/rating", item.id),
-      post<PlaceRating>("/api/place-rating", item.id),
-    ]);
+    const [google] = await Promise.allSettled([post<PlaceRating>("/api/place-rating", item.id)]);
     const problems: string[] = [];
-    if (reddit.status === "fulfilled") setBuzz(reddit.value);
-    else problems.push(`Reddit: ${reddit.reason instanceof Error ? reddit.reason.message : "unavailable"}`);
     if (google.status === "fulfilled") setPlace(google.value);
-    else if (reddit.status === "fulfilled") problems.push(`Google: ${google.reason instanceof Error ? google.reason.message : "unavailable"}`);
+    else problems.push(`Google: ${google.reason instanceof Error ? google.reason.message : "unavailable"}`);
     setErrors(problems);
-    setDone(reddit.status === "fulfilled" || google.status === "fulfilled");
+    setDone(google.status === "fulfilled");
     setLoading(false);
   }
 
@@ -119,17 +112,6 @@ export default function EventCard({ item, now, distanceKm, lang = "en" }: { item
           )}
         </div>
         {errors.map((e) => <div key={e} className="buzz err">{e}</div>)}
-        {buzz && (
-          <div className="buzz">
-            <strong>Reddit: {buzz.label}</strong>
-            {buzz.score !== null && ` (${buzz.score.toFixed(2)} · ${buzz.mentions} ${buzz.mentions === 1 ? t.mention : t.mentions})`}
-            {buzz.snippet && (
-              <blockquote>
-                “{buzz.snippet}”{buzz.url && <> — <a href={buzz.url} target="_blank" rel="noopener noreferrer">{t.onReddit}</a></>}
-              </blockquote>
-            )}
-          </div>
-        )}
         {place && (
           <div className="buzz">
             {place.found
