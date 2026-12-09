@@ -12,7 +12,7 @@ Free and paid local events are scattered across calendars, blogs and forums. Lis
 - Reads each event page for its image and description (respects robots.txt)
 - Finds the ticket price on the official page with Claude Haiku; a price is kept only if Claude quotes the evidence
 - Sends a daily digest to Telegram (email sender built, needs Gmail credentials)
-- Website: filters, EN/FR, save and share, Reddit sentiment (VADER) on demand, nearby places with review mood and top-3 highlights from Google Places (shown live, never stored)
+- Website: filters, EN/FR, save and share, nearby places from Google Places with a VADER review mood and top-3 highlights (shown live, never stored)
 
 ## Data sources (original data)
 | Source | Type | URL |
@@ -22,11 +22,10 @@ Free and paid local events are scattered across calendars, blogs and forums. Lis
 | Ville de Montréal, événements publics | Open data (GeoJSON) | https://donnees.montreal.ca/dataset/evenements-publics |
 | Vancouver Foodster | RSS | https://vancouverfoodster.com/feed |
 | Vancity Buzz | RSS | https://www.vancitybuzz.com/feed |
-| Reddit | API, on demand | https://www.reddit.com/dev/api |
 | Google Places (New) | API, live only, not stored | https://developers.google.com/maps/documentation/places/web-service |
 
 ## Tech stack (what is actually used)
-- Python 3.11: requests, BeautifulSoup, icalendar, supabase-py, python-dotenv, anthropic, vaderSentiment, praw
+- Python 3.11: requests, BeautifulSoup, icalendar, supabase-py, python-dotenv, anthropic, vaderSentiment
 - Storage: Supabase (Postgres)
 - Web: Next.js 16, React 19, TypeScript, hosted on Vercel
 - Scheduling: GitHub Actions (daily cron)
@@ -48,8 +47,8 @@ The public site lives in `Implementation/web` (Next.js). Streamlit in `Implement
 1. Run `002_unique_url.sql`, then (after switching your local `.env` `SUPABASE_KEY` to the **service_role** key) `003_enable_rls.sql` in the Supabase SQL editor.
 2. Run the collectors locally: `python -m backend.run_collectors`.
 3. On vercel.com: **Add New > Project**, import this GitHub repo, set **Root Directory** to `Implementation/web`, framework **Next.js**.
-4. Under **Environment Variables**, enter (see `Implementation/web/.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `REDDIT_CLIENT_ID`, `REDDIT_CLIENT_SECRET`, `REDDIT_USER_AGENT`. Never put the service role key in a `NEXT_PUBLIC_` variable.
-5. Deploy. Without Reddit keys the site still works; "Show rating" explains ratings are not set up yet.
+4. Under **Environment Variables**, enter (see `Implementation/web/.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Never put the service role key in a `NEXT_PUBLIC_` variable.
+5. Deploy. Reddit sentiment was tried but is not used in the final project.
 
 ## Finding ticket prices on official pages
 
@@ -62,7 +61,7 @@ The 604 Now feed has no prices. `python -m backend.price_finder --limit 10` open
 
 ## Montréal
 
-`backend/collectors/montreal.py` reads the City of Montréal "Événements publics" open dataset (GeoJSON, daily, CC BY 4.0, credit: City of Montréal open data). It already includes coordinates and a free/paid flag. Each event stores its own time zone (`timezone` column, migration `005_timezone.sql`): Vancouver events use America/Vancouver, Montréal events use America/Toronto, and times are shown in the event's own zone. Reddit ratings read r/montreal for Montréal events. Type a city after "in" on the site to filter.
+`backend/collectors/montreal.py` reads the City of Montréal "Événements publics" open dataset (GeoJSON, daily, CC BY 4.0, credit: City of Montréal open data). It already includes coordinates and a free/paid flag. Each event stores its own time zone (`timezone` column, migration `005_timezone.sql`): Vancouver events use America/Vancouver, Montréal events use America/Toronto, and times are shown in the event's own zone. Type a city after "in" on the site to filter.
 
 ## More cities
 
