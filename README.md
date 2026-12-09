@@ -48,7 +48,7 @@ The public site lives in `Implementation/web` (Next.js). Streamlit in `Implement
 2. Run the collectors locally: `python -m backend.run_collectors`.
 3. On vercel.com: **Add New > Project**, import this GitHub repo, set **Root Directory** to `Implementation/web`, framework **Next.js**.
 4. Under **Environment Variables**, enter (see `Implementation/web/.env.example`): `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`. Never put the service role key in a `NEXT_PUBLIC_` variable.
-5. Deploy. Reddit sentiment was tried but is not used in the final project.
+5. Deploy.
 
 ## Finding ticket prices on official pages
 
@@ -57,7 +57,7 @@ The 604 Now feed has no prices. `python -m backend.price_finder --limit 10` open
 ## Near me and Google rating
 
 - **Near me** asks the browser for location permission; the position stays in the visitor's browser and is never sent to or stored by Nabby.
-- **Show rating** now shows Reddit sentiment and, if `GOOGLE_PLACES_API_KEY` is set on Vercel, the venue's Google Maps star rating (fetched live, never stored, per Google's terms).
+- **Show rating** shows, if `GOOGLE_PLACES_API_KEY` is set on Vercel, the venue's Google Maps star rating (fetched live, never stored, per Google's terms).
 
 ## Montréal
 
