@@ -52,6 +52,20 @@ def _image(item):
     return match.group(1) if match else None
 
 
+# Skip news about other cities (the feeds are Vancouver-based but sometimes cover e.g. a Calgary opening),
+# unless the post also names a Metro Vancouver or BC place.
+OTHER_CITY_RE = re.compile(
+    r"\b(calgary|edmonton|toronto|ottawa|winnipeg|halifax|saskatoon|regina|hamilton|mississauga|brampton|"
+    r"montr[eé]al|qu[eé]bec city)\b", re.I)
+HOME_RE = re.compile(
+    r"\b(vancouver|burnaby|richmond|surrey|coquitlam|langley|delta|new westminster|north shore|port moody|"
+    r"maple ridge|metro van|lower mainland|gastown|kitsilano|b\.?c\.?)(?!\w)", re.I)
+
+
+def _other_city(text):
+    return bool(OTHER_CITY_RE.search(text)) and not HOME_RE.search(text)
+
+
 def parse_feed(xml_bytes, source, label, now=None, food_only=False):
     """Items for the recent posts that are about food openings or deals."""
     now = now or datetime.now(timezone.utc)
@@ -75,6 +89,8 @@ def parse_feed(xml_bytes, source, label, now=None, food_only=False):
         text = f"{title} {tags} {summary or ''}"
         is_food = food_only or FOOD_RE.search(text) or re.search(r"food|restaurant|drink", tags, re.I)
         if not is_food or not NEWS_RE.search(f"{title} {summary or ''}"):
+            continue
+        if _other_city(f"{title} {summary or ''}"):
             continue
         items.append({
             "title": clean_text(title, limit=200),
