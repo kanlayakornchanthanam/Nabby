@@ -17,6 +17,10 @@ async function post<T>(path: string, id: string): Promise<T> {
   return data as T;
 }
 
+// The Reddit-based "Show rating" button is hidden: Reddit is not used in the final project.
+// Set to true to bring it back.
+const SHOW_RATING_BUTTON = false;
+
 export default function EventCard({ item, now, distanceKm, lang = "en" }: { item: Item; now: Date; distanceKm?: number | null; lang?: Lang }) {
   const t = STRINGS[lang];
   const [buzz, setBuzz] = useState<Buzz | null>(() => cachedBuzz(item, now));
@@ -110,7 +114,7 @@ export default function EventCard({ item, now, distanceKm, lang = "en" }: { item
           </span>
           {item.category && <><i /><span>{groupLabel(groupOf(item.category), lang, t.other)}</span></>}
           {distanceKm != null && <><i /><span>{distanceKm < 10 ? distanceKm.toFixed(1) : Math.round(distanceKm)} {t.away}</span></>}
-          {!done && (
+          {SHOW_RATING_BUTTON && !done && (
             <button className="link-btn" onClick={showRating} disabled={loading}>{loading ? t.checking : t.showRating}</button>
           )}
         </div>

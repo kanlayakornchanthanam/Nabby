@@ -4,7 +4,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Nabby — events near you",
-  description: "Free events first in Vancouver and Montréal, then the rest. Tap Show rating for what Reddit thinks.",
+  description: "Free events first in Vancouver and Montréal, then the rest. Find free things to do near you.",
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
