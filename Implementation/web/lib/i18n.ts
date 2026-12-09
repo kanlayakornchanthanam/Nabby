@@ -56,7 +56,7 @@ const fr: Dict = {
   nearbyTitle: "Lieux près de vous", kinds: { yoga: "Yoga et pilates", spa: "Spa et massage", gym: "Gyms", cafe: "Cafés", restaurant: "Restaurants", bubbletea: "Thé aux perles", bakery: "Boulangeries et desserts", bar: "Bars et pubs", museum: "Musées et galeries", park: "Parcs et sentiers" },
   highlightsTitle: { services: "Services et suppléments populaires", food: "Ce dont on parle et ce qu’on recommande", things: "Ce dont on parle" },
   showMood: "💬 Ambiance des avis", moodTitle: "Ambiance des avis", moods: { positive: "Surtout positifs", mixed: "Mitigés", negative: "Surtout négatifs", none: "Aucun avis écrit à lire" },
-  moodBasis: (n: number) => `d’après ${n} avis Google récent${n === 1 ? "" : "s"}, analysés par analyse de sentiment`,
+  moodBasis: (n: number) => `d’après ${n} avis Google, analysés par analyse de sentiment`,
   nothingNearby: "Rien trouvé à proximité.", openNow: "Ouvert", closedNow: "Fermé", googleMaps: "Lieux de Google Maps, affichés en direct et non conservés.",
   aboutTitle: "À propos de Nabby", explore: "Explorer", upcoming: "Événements à venir", top: "Haut de page",
   dataFrom: "Sources des données", credits: "Crédits",
