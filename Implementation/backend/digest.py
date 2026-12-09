@@ -25,7 +25,7 @@ import requests
 from backend.db_client import get_client
 
 SKIP_SOURCES = {"montreal"}  # the digest is for Metro Vancouver / BC
-NEW_LIMIT = 8
+NEW_LIMIT = 12
 WEEK_LIMIT = 8
 DEAL_LIMIT = 3
 TELEGRAM_MAX = 4000  # Telegram allows 4096 characters per message
@@ -99,7 +99,14 @@ def select_items(rows, now, hours=24):
     return sorted(new, key=_sort_key), sorted(week, key=_sort_key), deals
 
 
-def build_digest(new, week, overview=None, now=None, deals=()):
+def build_digest(new, week, overview=None, now=None, deals=(), new_limit=None, week_limit=None):
+    if new_limit is None:
+        # as many items as fit in one Telegram message
+        for n, w in ((NEW_LIMIT, WEEK_LIMIT), (8, 6), (6, 4), (4, 3), (3, 2), (2, 1), (1, 1)):
+            text = build_digest(new, week, overview, now, deals, n, w)
+            if len(text) <= TELEGRAM_MAX:
+                return text
+        return text
     now = now or datetime.now(timezone.utc)
     day = now.astimezone(ZoneInfo("America/Vancouver"))
     free_new = sum(1 for r in new if r.get("is_free"))
@@ -113,11 +120,11 @@ def build_digest(new, week, overview=None, now=None, deals=()):
     if overview:
         out += ["", overview.strip()]
     if new:
-        out += ["", "NEW (free first)"] + [_line(r) for r in new[:NEW_LIMIT]]
-        if len(new) > NEW_LIMIT:
-            out.append(f"…and {len(new) - NEW_LIMIT} more on https://nabby.vercel.app")
+        out += ["", "NEW (free first)"] + [_line(r) for r in new[:new_limit]]
+        if len(new) > new_limit:
+            out.append(f"…and {len(new) - new_limit} more on https://nabby.vercel.app")
     if week:
-        out += ["", "FREE THIS WEEK"] + [_line(r) for r in week[:WEEK_LIMIT]]
+        out += ["", "FREE THIS WEEK"] + [_line(r) for r in week[:week_limit]]
     if deals:
         out += ["", "OPENINGS & DEALS"] + [_line(r) for r in deals[:DEAL_LIMIT]]
     out += ["", "https://nabby.vercel.app"]
