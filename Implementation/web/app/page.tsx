@@ -40,7 +40,6 @@ export default async function Home() {
             <a href="https://donnees.montreal.ca/dataset/evenements-publics" target="_blank" rel="noopener noreferrer">City of Montréal open data (CC BY 4.0)</a>
             <a href="https://vancouverfoodster.com" target="_blank" rel="noopener noreferrer">Vancouver Foodster</a>
             <a href="https://www.vancitybuzz.com" target="_blank" rel="noopener noreferrer">Vancity Buzz (new openings and deals)</a>
-            <span>Public posts on r/vancouver and r/montreal</span>
             <span>Google Maps venue ratings</span>
           </div>
           <div>
