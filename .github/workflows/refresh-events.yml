@@ -4,7 +4,11 @@ name: Refresh events
 on:
   schedule:
     - cron: "0 14 * * *"
-  workflow_dispatch: {}   # lets you press "Run workflow" by hand
+  workflow_dispatch:   # lets you press "Run workflow" by hand
+    inputs:
+      digest_hours:
+        description: "Digest looks back this many hours (24 normally; 168 gives a fuller demo)"
+        default: "24"
 
 permissions:
   contents: read
@@ -34,8 +38,9 @@ jobs:
         if: env.ANTHROPIC_API_KEY != ''
         run: python -m backend.price_finder --limit 15
       - name: Send the daily digest (Telegram and/or email, whichever is set up)
-        run: python -m backend.digest
+        run: python -m backend.digest --hours "${DIGEST_HOURS:-24}"
         env:
+          DIGEST_HOURS: ${{ inputs.digest_hours }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           SMTP_USER: ${{ secrets.SMTP_USER }}

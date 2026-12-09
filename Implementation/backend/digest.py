@@ -26,7 +26,8 @@ from backend.db_client import get_client
 
 SKIP_SOURCES = {"montreal"}  # the digest is for Metro Vancouver / BC
 NEW_LIMIT = 8
-WEEK_LIMIT = 5
+WEEK_LIMIT = 8
+DEAL_LIMIT = 3
 TELEGRAM_MAX = 4000  # Telegram allows 4096 characters per message
 FIELDS = "id,title,type,category,is_free,price,date_start,date_end,venue,url,source,timezone,created_at"
 
@@ -76,9 +77,10 @@ def _line(row):
 
 
 def select_items(rows, now, hours=24):
-    """(new, week): new = added in the last `hours` and not over; week = free events in the next 7 days."""
+    """(new, week, deals): new = added in the last `hours` and not over; week = free events in the
+    next 7 days; deals = openings and deals still running that are not already listed under new."""
     cutoff = now - timedelta(hours=hours)
-    new, week = [], []
+    new, week, deals = [], [], []
     for r in rows:
         if r.get("source") in SKIP_SOURCES:
             continue
@@ -89,21 +91,24 @@ def select_items(rows, now, hours=24):
         created = _parse(r.get("created_at"))
         if created and created >= cutoff:
             new.append(r)
-        elif r.get("is_free") and r.get("type") != "deal" and start and start <= now + timedelta(days=7):
+        elif r.get("type") == "deal":
+            deals.append(r)
+        elif r.get("is_free") and start and start <= now + timedelta(days=7):
             week.append(r)
-    return sorted(new, key=_sort_key), sorted(week, key=_sort_key)
+    deals.sort(key=lambda r: _parse(r.get("date_start")) or now, reverse=True)  # newest first
+    return sorted(new, key=_sort_key), sorted(week, key=_sort_key), deals
 
 
-def build_digest(new, week, overview=None, now=None):
+def build_digest(new, week, overview=None, now=None, deals=()):
     now = now or datetime.now(timezone.utc)
     day = now.astimezone(ZoneInfo("America/Vancouver"))
     free_new = sum(1 for r in new if r.get("is_free"))
-    deals = sum(1 for r in new if r.get("type") == "deal")
+    n_deals = sum(1 for r in new if r.get("type") == "deal")
     sources = sorted({r.get("source") or "?" for r in new})
     out = [f"Nabby daily digest · {day:%a %b %-d}", ""]
     out.append(
-        f"{len(new)} new in the last 24 h ({free_new} free, {deals} deal{'' if deals == 1 else 's'}) from {', '.join(sources)}."
-        if new else "Nothing new was collected in the last 24 hours."
+        f"{len(new)} new in the last 24 h ({free_new} free, {n_deals} deal{'' if n_deals == 1 else 's'}) from {', '.join(sources)}."
+        if new else "Nothing new since the last digest. Here is what is coming up."
     )
     if overview:
         out += ["", overview.strip()]
@@ -113,6 +118,8 @@ def build_digest(new, week, overview=None, now=None):
             out.append(f"…and {len(new) - NEW_LIMIT} more on https://nabby.vercel.app")
     if week:
         out += ["", "FREE THIS WEEK"] + [_line(r) for r in week[:WEEK_LIMIT]]
+    if deals:
+        out += ["", "OPENINGS & DEALS"] + [_line(r) for r in deals[:DEAL_LIMIT]]
     out += ["", "https://nabby.vercel.app"]
     return "\n".join(out)
 
@@ -172,14 +179,15 @@ def main():
     args = ap.parse_args()
 
     now = datetime.now(timezone.utc)
-    rows = get_client().table("items").select(FIELDS).gte(
-        "date_end", (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S")
-    ).limit(1000).execute().data or []
-    # events with no end date are read separately so they are not dropped by the filter above
-    rows += get_client().table("items").select(FIELDS).is_("date_end", "null").limit(1000).execute().data or []
-    new, week = select_items(rows, now, args.hours)
+    client = get_client()
+    cutoff = (now - timedelta(days=1)).strftime("%Y-%m-%dT%H:%M:%S")
+    # Montréal is left out in the query itself: its thousands of rows would otherwise fill the limit
+    base = lambda: client.table("items").select(FIELDS).neq("source", "montreal").order("date_start").limit(1500)
+    rows = base().gte("date_end", cutoff).execute().data or []
+    rows += base().is_("date_end", "null").execute().data or []  # events with no end date
+    new, week, deals = select_items(rows, now, args.hours)
     overview = claude_overview(new, week) if os.environ.get("ANTHROPIC_API_KEY") else None
-    text = build_digest(new, week, overview, now)
+    text = build_digest(new, week, overview, now, deals)
     print(text)
     if args.dry_run:
         return

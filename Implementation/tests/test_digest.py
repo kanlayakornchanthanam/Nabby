@@ -20,13 +20,17 @@ rows = [
     row(6, "Already over", date_start=iso(-30), date_end=iso(-20)),
     row(7, "Opening deal", type="deal", is_free=False, date_start=iso(-5), date_end=iso(500), category="Food & Drink"),
 ]
-new, week = digest.select_items(rows, now)
+new, week, deals = digest.select_items(rows, now)
 assert [r["title"] for r in new] == ["Free market", "Opening deal", "Paid concert"], [r["title"] for r in new]
 assert [r["title"] for r in week] == ["Free skate"]
-text = digest.build_digest(new, week, "Plenty free this week.", now)
+text = digest.build_digest(new, week, "Plenty free this week.", now, deals)
 assert "3 new in the last 24 h (1 free, 1 deal)" in text and "FREE THIS WEEK" in text and "Plenty free" in text
 assert "Montreal" not in text and "Already over" not in text and "Free · " in text
 assert "Nothing new" in digest.build_digest([], [], None, now)
+assert deals == [] and "OPENINGS" not in text  # the one deal is new, so it is listed under NEW
+old_deal = row(8, "Old deal", type="deal", created_at=iso(-100), date_start=iso(-200), date_end=iso(300))
+_, _, d2 = digest.select_items([old_deal], now)
+assert [r["title"] for r in d2] == ["Old deal"] and "OPENINGS & DEALS" in digest.build_digest([], [], None, now, d2)
 
 # Claude overview: failure means no overview, never a crash
 assert digest.claude_overview(new, week, llm=lambda p: "  Nice day.  ") == "Nice day."
