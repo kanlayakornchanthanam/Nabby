@@ -1,0 +1,30 @@
+name: Export CSV
+
+# Press "Run workflow", then download nabby-events-csv from the run page (Artifacts section).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: Implementation
+    env:
+      SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+      SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install supabase python-dotenv
+      - run: python -m backend.export_csv
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nabby-events-csv
+          path: Implementation/nabby_events_modified.csv
