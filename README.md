@@ -78,6 +78,23 @@ The 604 Now feed has no prices. `python -m backend.price_finder --limit 10` open
 - **Review mood** (button per place): reads the up to 5 reviews Google returns for the place, scores them with VADER sentiment analysis and shows Mostly positive / Mixed / Mostly negative. Only the aggregate is shown, nothing is stored.
 - Cost: photos and review lookups are billed by Google per call, which is why mood is on demand. Requires **Places API (New)** enabled.
 
+## Public events API (read-only)
+
+`GET https://nabby.vercel.app/api/events` returns the events as JSON. It only reads; nothing can be changed through it.
+
+| Parameter | Meaning | Default |
+|---|---|---|
+| `limit` | rows per page (1 to 500) | 100 |
+| `offset` | rows to skip, for paging | 0 |
+| `upcoming` | `false` also returns events that have already ended | `true` |
+| `free` | `true` returns only free events | all |
+| `type` | for example `event` or `deal` | all |
+| `source` | for example `604now`, `coquitlam`, `montreal` | all |
+
+Example: `https://nabby.vercel.app/api/events?free=true&limit=20`
+
+The response is `{ "count": <total matches>, "limit": ..., "offset": ..., "items": [ ... ] }`. Google Places ratings and reviews are never included. Results are cached for about 5 minutes.
+
 ## Cards: save and share
 - Each card has a share button (phone share sheet, or copies the link) and a ♥ button. Saved events are kept in this browser only (localStorage), and the **♥ Saved** filter shows just those.
 - The price (or Free) badge sits on the image; in grid view the date is a column to the left of the title.
