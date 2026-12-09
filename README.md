@@ -80,3 +80,14 @@ The 604 Now feed has no prices. `python -m backend.price_finder --limit 10` open
 
 - **Review mood** also lists the top 3 things people talk about: dishes/drinks for cafés and restaurants, services and add-ons for spas, yoga and gyms. This needs `ANTHROPIC_API_KEY` on Vercel (Claude Haiku reads the 5 reviews); without it only the sentiment label shows. Reviews are summarized in our own words and not stored.
 - A card shows a price badge on its image only when it is free or the price is known.
+
+## Daily digest (Telegram and email)
+After each daily refresh, `python -m backend.digest` sends a summary of what was collected in the last 24 hours: counts, new events (free first) and free events coming up this week. If `ANTHROPIC_API_KEY` is set, Claude Haiku adds a short overview written only from those items. Montréal items are left out; the digest is for BC.
+
+Try it first without sending: `cd Implementation && python -m backend.digest --dry-run`
+
+**Telegram:** in Telegram open **@BotFather**, send `/newbot`, copy the token. Send any message to your new bot, then open `https://api.telegram.org/bot<TOKEN>/getUpdates` in a browser and copy `chat` → `id`. Add GitHub secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`.
+
+**Email (Gmail):** turn on 2-Step Verification, then Google Account → Security → **App passwords** and create one. Add GitHub secrets `SMTP_USER` (your Gmail address) and `SMTP_PASSWORD` (the app password). Optional: `DIGEST_EMAIL_TO` to send to a different address, `SMTP_HOST` / `SMTP_PORT` for another provider.
+
+Either channel works alone. Keys stay in GitHub Secrets (or your local `.env`), never in the repo. Tests: `python tests/test_digest.py`.

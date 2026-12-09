@@ -33,3 +33,11 @@ jobs:
       - name: Look up ticket prices (only if an Anthropic key is set)
         if: env.ANTHROPIC_API_KEY != ''
         run: python -m backend.price_finder --limit 15
+      - name: Send the daily digest (Telegram and/or email, whichever is set up)
+        run: python -m backend.digest
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASSWORD: ${{ secrets.SMTP_PASSWORD }}
+          DIGEST_EMAIL_TO: ${{ secrets.DIGEST_EMAIL_TO }}
