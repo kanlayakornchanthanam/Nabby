@@ -25,7 +25,7 @@ const en = {
   nearbyTitle: "Places near you", kinds: { yoga: "Yoga & Pilates", spa: "Spa & Massage", gym: "Gyms", cafe: "Cafés", restaurant: "Restaurants", bubbletea: "Bubble tea", bakery: "Bakeries & Desserts", bar: "Bars & Pubs", museum: "Museums & Galleries", park: "Parks & Trails" },
   highlightsTitle: { services: "Popular services & add-ons", food: "People talk about & recommend", things: "What people talk about" },
   showMood: "💬 Review mood", moodTitle: "Review mood", moods: { positive: "Mostly positive", mixed: "Mixed", negative: "Mostly negative", none: "No review text to read" },
-  moodBasis: (n: number) => `from ${n} recent Google review${n === 1 ? "" : "s"}, scored with sentiment analysis`,
+  moodBasis: (n: number) => `from ${n} Google review${n === 1 ? "" : "s"}, scored with sentiment analysis`,
   nothingNearby: "Nothing found close by.", openNow: "Open now", closedNow: "Closed now", googleMaps: "Places from Google Maps, shown live and not saved.",
   aboutTitle: "About Nabby", explore: "Explore", upcoming: "Upcoming events", top: "Back to top",
   dataFrom: "Where the data comes from", credits: "Credits",

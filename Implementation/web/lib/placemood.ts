@@ -1,4 +1,4 @@
-// "Review mood" for one place: Google returns up to 5 recent reviews, each is scored with VADER
+// "Review mood" for one place: Google returns up to 5 reviews (its own selection), each is scored with VADER
 // and averaged. Fetched live on a button press and never saved.
 import { SentimentIntensityAnalyzer } from "vader-sentiment";
 
