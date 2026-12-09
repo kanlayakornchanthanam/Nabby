@@ -18,18 +18,18 @@ export function focusFor(kind: Kind): "services" | "food" | "things" {
 }
 
 // One question per kind of place, so the 3 highlights are the things people actually go there for.
-const NO_ITEMS = " (if no specific items are named, use what they praise, such as atmosphere or service)";
+const NO_ITEMS = " (if no specific items are named, use what they praise, such as atmosphere, staff or service)";
 const ASK: Record<Kind, string> = {
-  yoga: "the 3 classes, styles or teachers that reviewers mention or recommend most",
-  spa: "the 3 services, treatments or add-ons that reviewers mention or recommend most",
-  gym: "the 3 classes, equipment or services that reviewers mention or recommend most",
+  yoga: `the 3 classes, styles or teachers that reviewers mention or recommend most${NO_ITEMS}`,
+  spa: `the 3 services, treatments or add-ons that reviewers mention or recommend most${NO_ITEMS}`,
+  gym: `the 3 classes, equipment or services that reviewers mention or recommend most${NO_ITEMS}`,
   cafe: `the 3 drinks or food items that reviewers mention or recommend most${NO_ITEMS}`,
   restaurant: `the 3 dishes or drinks that reviewers mention or recommend most${NO_ITEMS}`,
   bubbletea: `the 3 drinks, flavours or toppings that reviewers mention or recommend most${NO_ITEMS}`,
   bakery: `the 3 pastries, desserts or drinks that reviewers mention or recommend most${NO_ITEMS}`,
   bar: `the 3 drinks, dishes or features (such as music or patio) that reviewers mention or recommend most${NO_ITEMS}`,
-  museum: "the 3 exhibits, collections or features that reviewers mention or recommend most",
-  park: "the 3 trails, views or features that reviewers mention or recommend most",
+  museum: `the 3 exhibits, collections or features that reviewers mention or recommend most${NO_ITEMS}`,
+  park: `the 3 trails, views or features that reviewers mention or recommend most${NO_ITEMS}`,
 };
 
 // Asks Claude Haiku to read the review text and name the top things. Best effort: any failure returns [].
@@ -49,10 +49,14 @@ ${texts.map((t, i) => `${i + 1}. ${t.slice(0, 600)}`).join("\n")}
       body: JSON.stringify({ model: process.env.NABBY_MODEL || "claude-haiku-5-5", max_tokens: 200, messages: [{ role: "user", content: prompt }] }),
       cache: "no-store",
     });
-    if (!res.ok) return [];
+    if (!res.ok) {
+      console.error(`[highlights] Anthropic API answered HTTP ${res.status}`);
+      return [];
+    }
     const data = (await res.json()) as { content?: Array<{ type?: string; text?: string }> };
     const raw = data.content?.find((c) => c.type === "text")?.text ?? "";
     const m = raw.match(/\[[\s\S]*\]/);
+    if (!m) console.error(`[highlights] no JSON list in the answer (kind=${kind})`);
     const arr: unknown = m ? JSON.parse(m[0]) : [];
     return Array.isArray(arr) ? arr.filter((x): x is string => typeof x === "string" && x.trim().length > 0).map((x) => x.trim().slice(0, 60)).slice(0, 3) : [];
   } catch {
